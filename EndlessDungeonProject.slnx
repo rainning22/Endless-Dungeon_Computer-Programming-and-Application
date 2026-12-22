@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="EndlessDungeonProject/EndlessDungeonProject.vcxproj" Id="8862bce3-29ae-46f0-86f2-17dacffe61ad" />
+</Solution>

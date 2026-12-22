@@ -1,0 +1,8 @@
+MaxHp=7
+MaxSp=30
+BaseAttack=0
+CritRate=10
+MoveSpeed=5
+ExpRate=100
+Points=0
+MaxLevelReached=3
