@@ -203,7 +203,7 @@ These concepts are used to organize game entities, projectile behavior, skill im
 
 YouTube gameplay demonstration:
 
-[Insert YouTube Link Here]
+https://youtu.be/FpLqFfQWJf0
 
 ## Documentation
 
