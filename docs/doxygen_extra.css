@@ -1,0 +1,2 @@
+/* 檔案說明的長行自動換行，不要被切掉 */
+pre.fragment, div.fragment, pre { white-space: pre-wrap; }

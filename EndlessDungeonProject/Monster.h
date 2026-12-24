@@ -4,27 +4,32 @@
 #include "EnemyBullet.h"   // 怪物射出的子彈
 #include "CollisionBox.h"  // 碰撞箱（身體，被玩家打）
 // =============================================================================
-// Monster.h ── 怪物
-// -----------------------------------------------------------------------------
-// 攻擊方式改自範例專案 SampleProject 的 Monster.h（MonsterA ~ MonsterI，說明見 Doc1.pdf）：
-//   第 1 區：A 雙彈散射、B 延遲連射、C 速度差
-//   第 2 區：D 五方向扇形、E 波浪彈幕、F 有限追蹤
-//   第 3 區：G 交錯雙段、H 重型混合、I 追蹤混合
-// 第 4、5 區是照同樣的格式新寫的（範例沒有）：
-//   第 4 區：J 雙重環形、K 旋轉螺旋、L 追蹤扇形
-//   第 5 區：M 三連狙擊、N 波浪環、O 三段綜合
-// 第 6 區以後：沿用第 5 區的 M / N / O，再呼叫 Strengthen 加強數值（每多一區：血量 +30%、子彈速度 +5%，最多 1.5 倍）
-//
-// 和範例不一樣的地方：
-//   1. 共同的東西放在父類別 Monster：血量、在房間裡隨機走動、動畫圖片、碰撞箱、畫圖
-//      MonsterA ~ I 只寫「怎麼攻擊」（Attack）和「多久一輪」（AttackCycleTicks）
-//   2. 子彈不放在怪物自己身上，而是加進 GameController 的 EnemyBullets
-//      → 怪物死掉之後，已經射出去的子彈還會繼續飛；打到玩家的判斷也統一在一個地方做
-//   3. 第一次攻擊延遲 1~3 秒（範例是第 0 幀馬上攻擊，玩家一進房間就會被所有怪物同時射）
-//   4. 改名：Attact → Attack、_frameCount → AttackTick
-//
-// Position 是怪物的「腳底中心」（世界座標）：圖片底部對齊這一點畫，走路的碰撞也用腳底
-// （怪物圖片高度不一樣，用腳底當基準比較好對齊地板）
+/**
+@file Monster.h
+@brief 怪物
+
+@verbatim
+攻擊方式改自範例專案 SampleProject 的 Monster.h（MonsterA ~ MonsterI，說明見 Doc1.pdf）：
+  第 1 區：A 雙彈散射、B 延遲連射、C 速度差
+  第 2 區：D 五方向扇形、E 波浪彈幕、F 有限追蹤
+  第 3 區：G 交錯雙段、H 重型混合、I 追蹤混合
+第 4、5 區是照同樣的格式新寫的（範例沒有）：
+  第 4 區：J 雙重環形、K 旋轉螺旋、L 追蹤扇形
+  第 5 區：M 三連狙擊、N 波浪環、O 三段綜合
+第 6 區以後：沿用第 5 區的 M / N / O，再呼叫 Strengthen 加強數值（每多一區：血量 +30%、子彈速度 +5%，最多 1.5 倍）
+
+和範例不一樣的地方：
+  1. 共同的東西放在父類別 Monster：血量、在房間裡隨機走動、動畫圖片、碰撞箱、畫圖
+     MonsterA ~ I 只寫「怎麼攻擊」（Attack）和「多久一輪」（AttackCycleTicks）
+  2. 子彈不放在怪物自己身上，而是加進 GameController 的 EnemyBullets
+     → 怪物死掉之後，已經射出去的子彈還會繼續飛；打到玩家的判斷也統一在一個地方做
+  3. 第一次攻擊延遲 1~3 秒（範例是第 0 幀馬上攻擊，玩家一進房間就會被所有怪物同時射）
+  4. 改名：Attact → Attack、_frameCount → AttackTick
+
+Position 是怪物的「腳底中心」（世界座標）：圖片底部對齊這一點畫，走路的碰撞也用腳底
+（怪物圖片高度不一樣，用腳底當基準比較好對齊地板）
+@endverbatim
+*/
 // =============================================================================
 
 namespace EndlessDungeonProject {
@@ -33,45 +38,49 @@ namespace EndlessDungeonProject {
 	using namespace System::Drawing;
 	using namespace System::Collections::Generic;
 
+	/// @brief 怪物
+	///
+	/// 詳細說明見檔案 Monster.h
 	public ref class Monster
 	{
 	// ==================== public 變數 ====================
 	public:
-		static const int HurtFlashTicks = 10;     // 被打到後閃爍幾次 Tick
+		static const int HurtFlashTicks = 10;     ///< 被打到後閃爍幾次 Tick
 
-		Vector2d^ Position;   // 腳底中心（世界座標）
-		Room^ HomeRoom;       // 所在的房間：只在這個房間裡走動（在畫面內才會動、才會攻擊，見 GameController::Update）
-		int Tier;             // 等級（= 區域等級 1~5；第 6 區以後還是 5，另外用 ExtraLevel 加強）
-		int MaxHp;            // 最大血量
-		int Hp;               // 目前血量
-		float MoveSpeed;      // 每次 Tick 走幾像素
-		int ImageScale;       // 圖片放大倍數（一般怪物 3，和玩家一樣；Boss 5）
-		int ExtraLevel;       // 比第 5 區多幾區（第 6 區 = 1）：經驗值算 (Tier + ExtraLevel) × 3
-		float BulletSpeedRate; // 射出的子彈速度乘上多少（第 5 區以前 1）
-		CollisionBox^ Box;    // 碰撞箱：身體的範圍（被子彈、腐蝕軌跡打；Boss 衝撞撞玩家）
+		Vector2d^ Position;   ///< 腳底中心（世界座標）
+		Room^ HomeRoom;       ///< 所在的房間：只在這個房間裡走動（在畫面內才會動、才會攻擊，見 GameController::Update）
+		int Tier;             ///< 等級（= 區域等級 1~5；第 6 區以後還是 5，另外用 ExtraLevel 加強）
+		int MaxHp;            ///< 最大血量
+		int Hp;               ///< 目前血量
+		float MoveSpeed;      ///< 每次 Tick 走幾像素
+		int ImageScale;       ///< 圖片放大倍數（一般怪物 3，和玩家一樣；Boss 5）
+		int ExtraLevel;       ///< 比第 5 區多幾區（第 6 區 = 1）：經驗值算 (Tier + ExtraLevel) × 3
+		float BulletSpeedRate; ///< 射出的子彈速度乘上多少（第 5 區以前 1）
+		CollisionBox^ Box;    ///< 碰撞箱：身體的範圍（被子彈、腐蝕軌跡打；Boss 衝撞撞玩家）
 
 	// ==================== protected 變數（子類別 MonsterA ~ I 會用到） ====================
 	protected:
-		int AttackTick;       // 攻擊循環走到第幾個 Tick：0 ~ AttackCycleTicks()-1（負數 = 還在等第一次攻擊）
+		int AttackTick;       ///< 攻擊循環走到第幾個 Tick：0 ~ AttackCycleTicks()-1（負數 = 還在等第一次攻擊）
 
 	// ==================== private 變數 ====================
 	private:
-		Random^ _random;              // 決定走路方向
-		Vector2d^ _moveDirection;     // 現在走的方向（長度 1；(0,0) = 站著不動）
-		int _moveTicksLeft;           // 這個方向還要走幾次 Tick，0 就換方向
-		bool _facingLeft;             // 是否面向左
-		bool _isMoving;               // 這次 Tick 有沒有走動
-		int _animFrame;               // 動畫第幾張（0~3）
-		int _animTicks;               // 動畫計時：每 6 Tick 換下一張
-		int _hurtFlashTicks;          // 被打到後還要閃幾次 Tick
-		array<Bitmap^>^ _idleRight;   // 站著（面向右）4 張
-		array<Bitmap^>^ _idleLeft;    // 站著（面向左）4 張：右邊的左右翻轉
-		array<Bitmap^>^ _runRight;    // 走路（面向右）4 張
-		array<Bitmap^>^ _runLeft;     // 走路（面向左）4 張
+		Random^ _random;              ///< 決定走路方向
+		Vector2d^ _moveDirection;     ///< 現在走的方向（長度 1；(0,0) = 站著不動）
+		int _moveTicksLeft;           ///< 這個方向還要走幾次 Tick，0 就換方向
+		bool _facingLeft;             ///< 是否面向左
+		bool _isMoving;               ///< 這次 Tick 有沒有走動
+		int _animFrame;               ///< 動畫第幾張（0~3）
+		int _animTicks;               ///< 動畫計時：每 6 Tick 換下一張
+		int _hurtFlashTicks;          ///< 被打到後還要閃幾次 Tick
+		array<Bitmap^>^ _idleRight;   ///< 站著（面向右）4 張
+		array<Bitmap^>^ _idleLeft;    ///< 站著（面向左）4 張：右邊的左右翻轉
+		array<Bitmap^>^ _runRight;    ///< 走路（面向右）4 張
+		array<Bitmap^>^ _runLeft;     ///< 走路（面向左）4 張
 
 	// ==================== 建構子 ====================
-	// spriteName = 圖片名稱（例如 "goblin" → goblin_idle_anim_f0~3.png、goblin_run_anim_f0~3.png）
-	// tier = 等級、position = 腳底位置、homeRoom = 所在房間、random = 共用的亂數產生器
+	/// @brief spriteName = 圖片名稱（例如 "goblin" → goblin_idle_anim_f0~3.png、goblin_run_anim_f0~3.png）
+	///
+	/// tier = 等級、position = 腳底位置、homeRoom = 所在房間、random = 共用的亂數產生器
 	public: Monster(String^ spriteName, int tier, Vector2d^ position, Room^ homeRoom, Random^ random)
 	{
 		Tier = tier;
@@ -133,8 +142,9 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== public 方法 ====================
-	// 每次 Tick 更新（只有在畫面內的怪物才會被呼叫，GameController 用 IsOnScreen 判斷）：走動 → 攻擊 → 動畫
-	// playerTarget = 玩家身體中心（瞄準用）、enemyBullets = 射出的子彈加到這裡
+	/// @brief 每次 Tick 更新（只有在畫面內的怪物才會被呼叫，GameController 用 IsOnScreen 判斷）：走動 → 攻擊 → 動畫
+	///
+	/// playerTarget = 玩家身體中心（瞄準用）、enemyBullets = 射出的子彈加到這裡
 	public: void Update(Vector2d^ playerTarget, List<StandardBullet^>^ enemyBullets)
 	{
 		Move(playerTarget);   // virtual：一般怪物隨機走動，Boss 會改寫成「隨機走動 + 衝撞」
@@ -180,8 +190,9 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 第 6 區以後的怪物加強：extraLevel = 比第 5 區多幾區
-	// 每多一區血量 +30%、子彈速度 +5%（子彈最多 1.5 倍，太快會躲不掉）
+	/// @brief 第 6 區以後的怪物加強：extraLevel = 比第 5 區多幾區
+	///
+	/// 每多一區血量 +30％、子彈速度 +5％（子彈最多 1.5 倍，太快會躲不掉）
 	public: void Strengthen(int extraLevel)
 	{
 		ExtraLevel = extraLevel;
@@ -190,52 +201,54 @@ namespace EndlessDungeonProject {
 		BulletSpeedRate = BulletSpeedRateOfExtraLevel(extraLevel);
 	}
 
-	// 比第 5 區多 extraLevel 區時，子彈速度的倍率（Boss 也用）
+	/// @brief 比第 5 區多 extraLevel 區時，子彈速度的倍率（Boss 也用）
 	public: static float BulletSpeedRateOfExtraLevel(int extraLevel)
 	{
 		return Math::Min(1.0f + 0.05f * extraLevel, 1.5f);
 	}
 
-	// 被打到：扣血、閃爍
+	/// @brief 被打到：扣血、閃爍
 	public: void TakeDamage(int damage)
 	{
 		Hp -= damage;
 		_hurtFlashTicks = HurtFlashTicks;
 	}
 
-	// 死了沒
+	/// @brief 死了沒
 	public: bool IsDead()
 	{
 		return Hp <= 0;
 	}
 
-	// 身體的高度（像素）：圖片高度扣掉上面空白的部分（小怪 16 高 → 30、大怪 23 高 → 51）
+	/// @brief 身體的高度（像素）：圖片高度扣掉上面空白的部分（小怪 16 高 → 30、大怪 23 高 → 51）
 	public: int BodyHeight()
 	{
 		return (_idleRight[0]->Height - 6) * ImageScale;
 	}
 
-	// 身體的寬度（像素）：圖片寬度的一半再多一點（小怪 16 寬 → 30、大怪 32 寬 → 54）
+	/// @brief 身體的寬度（像素）：圖片寬度的一半再多一點（小怪 16 寬 → 30、大怪 32 寬 → 54）
 	public: int BodyWidth()
 	{
 		return (_idleRight[0]->Width / 2 + 2) * ImageScale;
 	}
 
-	// 依照現在的放大倍數重新做碰撞箱：寬 BodyWidth()，從腳底往上 BodyHeight()
-	// （建構子最後呼叫一次；Boss 改了 ImageScale 之後要再呼叫一次）
+	/// @brief 依照現在的放大倍數重新做碰撞箱：寬 BodyWidth()，從腳底往上 BodyHeight()
+	///
+	/// （建構子最後呼叫一次；Boss 改了 ImageScale 之後要再呼叫一次）
 	public: void ResetBox()
 	{
 		Box = gcnew CollisionBox(-BodyWidth() / 2.0f, (float)-BodyHeight(), (float)BodyWidth(), (float)BodyHeight());
 	}
 
-	// 身體中心（世界座標）：子彈從這裡射出、玩家瞄準這裡
+	/// @brief 身體中心（世界座標）：子彈從這裡射出、玩家瞄準這裡
 	public: Vector2d^ BodyCenter()
 	{
 		return gcnew Vector2d(Position->X, Position->Y - BodyHeight() / 2);
 	}
 
-	// 畫出來：圖片底部對齊腳底；被打到時閃爍；受傷後頭上顯示血條
-	// offset = 世界座標 → 螢幕座標的位移向量（virtual：Boss 蓄力時要多畫衝撞方向）
+	/// @brief 畫出來：圖片底部對齊腳底；被打到時閃爍；受傷後頭上顯示血條
+	///
+	/// offset = 世界座標 → 螢幕座標的位移向量（virtual：Boss 蓄力時要多畫衝撞方向）
 	public: virtual void Draw(Graphics^ graphics, Vector2d^ offset)
 	{
 		Vector2d^ screenPosition = Position + offset;
@@ -271,32 +284,34 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== protected 方法（子類別改寫） ====================
-	// 走動：每次 Tick 呼叫一次，一般怪物在房間裡隨機走（Boss 改寫成會衝撞）
+	/// @brief 走動：每次 Tick 呼叫一次，一般怪物在房間裡隨機走（Boss 改寫成會衝撞）
 	protected: virtual void Move(Vector2d^ playerTarget)
 	{
 		Wander();
 	}
 
-	// 一輪攻擊循環有幾次 Tick（範例大多是 400 = 6 秒）
+	/// @brief 一輪攻擊循環有幾次 Tick（範例大多是 400 = 6 秒）
 	protected: virtual int AttackCycleTicks()
 	{
 		return 400;
 	}
 
-	// 攻擊：每次 Tick 都會呼叫，子類別看 AttackTick 決定這次要不要射子彈
-	// target = 玩家身體中心、bullets = 子彈加到這裡
+	/// @brief 攻擊：每次 Tick 都會呼叫，子類別看 AttackTick 決定這次要不要射子彈
+	///
+	/// target = 玩家身體中心、bullets = 子彈加到這裡
 	protected: virtual void Attack(Vector2d^ target, List<StandardBullet^>^ bullets)
 	{
 	}
 
-	// 從身體中心瞄準 target 的方向（長度 1）
+	/// @brief 從身體中心瞄準 target 的方向（長度 1）
 	protected: Vector2d^ AimDirection(Vector2d^ target)
 	{
 		return (target - BodyCenter())->Normalized();
 	}
 
-	// 環形彈：往四面八方平均射出 count 顆一般子彈（第 4、5 區用）
-	// startAngle = 第一顆的角度（度），其他每顆隔 360 / count 度
+	/// @brief 環形彈：往四面八方平均射出 count 顆一般子彈（第 4、5 區用）
+	///
+	/// startAngle = 第一顆的角度（度），其他每顆隔 360 / count 度
 	protected: void FireRing(List<StandardBullet^>^ bullets, int count, float startAngle, float radius, float moveSpeed, int existTime)
 	{
 		Vector2d^ right = gcnew Vector2d(1, 0);
@@ -307,7 +322,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 往 direction（長度 1）走 speed 像素：能站就走過去、回傳 true；撞牆就不動、回傳 false
+	/// @brief 往 direction（長度 1）走 speed 像素：能站就走過去、回傳 true；撞牆就不動、回傳 false
 	protected: bool TryMove(Vector2d^ direction, float speed)
 	{
 		_moveDirection = direction;   // 面向看這個方向
@@ -322,14 +337,14 @@ namespace EndlessDungeonProject {
 		return false;
 	}
 
-	// 這次 Tick 站著不動（動畫換成站著的圖）
+	/// @brief 這次 Tick 站著不動（動畫換成站著的圖）
 	protected: void StandStill()
 	{
 		_isMoving = false;
 	}
 
 	// ==================== private 方法 ====================
-	// 在房間裡隨機走動：每隔一段時間換一次方向（一半機率站著不動），撞到牆就停下來等下次換方向
+	/// @brief 在房間裡隨機走動：每隔一段時間換一次方向（一半機率站著不動），撞到牆就停下來等下次換方向
 	private: void Wander()
 	{
 		if (_moveTicksLeft <= 0)
@@ -359,8 +374,9 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 腳底在 position 時能不能站：腳底的小方塊（寬 24、高 12）四個角都要在房間地板上、而且不是障礙牆
-	// （只看自己的房間，不看通道，所以怪物不會走出房間）
+	/// @brief 腳底在 position 時能不能站：腳底的小方塊（寬 24、高 12）四個角都要在房間地板上、而且不是障礙牆
+	///
+	/// （只看自己的房間，不看通道，所以怪物不會走出房間）
 	private: bool CanStandAt(Vector2d^ position)
 	{
 		array<float>^ cornerXs = { position->X - 12, position->X + 11 };
@@ -386,7 +402,7 @@ namespace EndlessDungeonProject {
 	// 第 1 區（普通）
 	// =========================================================================
 
-	// MonsterA｜雙彈散射：同時發射大小兩顆，大彈瞄準玩家，小彈偏 -30 度
+	/// @brief MonsterA｜雙彈散射：同時發射大小兩顆，大彈瞄準玩家，小彈偏 -30 度
 	public ref class MonsterA : public Monster
 	{
 	public: MonsterA(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -406,7 +422,7 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterB｜延遲連射：第 0 Tick 發大彈，第 100 Tick 重新瞄準發小彈
+	/// @brief MonsterB｜延遲連射：第 0 Tick 發大彈，第 100 Tick 重新瞄準發小彈
 	public ref class MonsterB : public Monster
 	{
 	public: MonsterB(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -427,7 +443,7 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterC｜速度差：同方向發射大小兩顆，小彈速度是大彈兩倍
+	/// @brief MonsterC｜速度差：同方向發射大小兩顆，小彈速度是大彈兩倍
 	public ref class MonsterC : public Monster
 	{
 	public: MonsterC(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -451,7 +467,7 @@ namespace EndlessDungeonProject {
 	// 第 2 區（進階）
 	// =========================================================================
 
-	// MonsterD｜五方向扇形：每隔 20 度一顆，共 5 顆，中間那顆比較大
+	/// @brief MonsterD｜五方向扇形：每隔 20 度一顆，共 5 顆，中間那顆比較大
 	public ref class MonsterD : public Monster
 	{
 	public: MonsterD(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -478,7 +494,7 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterE｜波浪彈幕：4 顆波浪子彈（-15、-5、5、15 度），相鄰的擺動方向相反
+	/// @brief MonsterE｜波浪彈幕：4 顆波浪子彈（-15、-5、5、15 度），相鄰的擺動方向相反
 	public ref class MonsterE : public Monster
 	{
 	public: MonsterE(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -506,7 +522,7 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterF｜有限追蹤：3 顆（-45、0、45 度），前 120 Tick 慢慢轉向玩家
+	/// @brief MonsterF｜有限追蹤：3 顆（-45、0、45 度），前 120 Tick 慢慢轉向玩家
 	public ref class MonsterF : public Monster
 	{
 	public: MonsterF(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -532,12 +548,13 @@ namespace EndlessDungeonProject {
 	// 第 3 區（較高難度）
 	// =========================================================================
 
-	// MonsterG｜交錯雙段：第 0 Tick 發 3 顆（-30、0、30 度），第 80 Tick 沿同一個方向補 2 顆較快的（-15、15 度）
-	// 一輪 320 Tick
+	/// @brief MonsterG｜交錯雙段：第 0 Tick 發 3 顆（-30、0、30 度），第 80 Tick 沿同一個方向補 2 顆較快的（-15、15 度）
+	///
+	/// 一輪 320 Tick
 	public ref class MonsterG : public Monster
 	{
 	private:
-		Vector2d^ _attackDirection;   // 第一波瞄準的方向（第二波沿用）
+		Vector2d^ _attackDirection;   ///< 第一波瞄準的方向（第二波沿用）
 
 	public: MonsterG(Vector2d^ position, Room^ homeRoom, Random^ random)
 		: Monster("imp", 3, position, homeRoom, random)
@@ -573,7 +590,7 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterH｜重型混合：1 顆大型慢速 + 2 顆波浪（±20 度）+ 2 顆快速直線（±10 度），一輪 360 Tick
+	/// @brief MonsterH｜重型混合：1 顆大型慢速 + 2 顆波浪（±20 度）+ 2 顆快速直線（±10 度），一輪 360 Tick
 	public ref class MonsterH : public Monster
 	{
 	public: MonsterH(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -607,7 +624,7 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterI｜追蹤混合：3 顆直線（-35、0、35 度）+ 2 顆追蹤（±20 度，追蹤比 F 久、比 F 強），一輪 360 Tick
+	/// @brief MonsterI｜追蹤混合：3 顆直線（-35、0、35 度）+ 2 顆追蹤（±20 度，追蹤比 F 久、比 F 強），一輪 360 Tick
 	public ref class MonsterI : public Monster
 	{
 	public: MonsterI(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -647,8 +664,9 @@ namespace EndlessDungeonProject {
 	// 第 4 區（照同樣格式新寫的）
 	// =========================================================================
 
-	// MonsterJ｜雙重環形：第 0 Tick 往四面八方射 12 顆，第 60 Tick 再射 12 顆（錯開 15 度，補上縫隙）
-	// 一輪 360 Tick
+	/// @brief MonsterJ｜雙重環形：第 0 Tick 往四面八方射 12 顆，第 60 Tick 再射 12 顆（錯開 15 度，補上縫隙）
+	///
+	/// 一輪 360 Tick
 	public ref class MonsterJ : public Monster
 	{
 	public: MonsterJ(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -674,8 +692,9 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterK｜旋轉螺旋：第 0~120 Tick 每 8 Tick 射一對（方向相反），每次轉 24 度，像灑水器一樣轉一圈多
-	// 一輪 360 Tick
+	/// @brief MonsterK｜旋轉螺旋：第 0~120 Tick 每 8 Tick 射一對（方向相反），每次轉 24 度，像灑水器一樣轉一圈多
+	///
+	/// 一輪 360 Tick
 	public ref class MonsterK : public Monster
 	{
 	public: MonsterK(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -701,8 +720,9 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterL｜追蹤扇形：1 顆大型慢速瞄準玩家 + 4 顆追蹤（±20、±40 度），追蹤比 I 更久、更強
-	// 一輪 360 Tick
+	/// @brief MonsterL｜追蹤扇形：1 顆大型慢速瞄準玩家 + 4 顆追蹤（±20、±40 度），追蹤比 I 更久、更強
+	///
+	/// 一輪 360 Tick
 	public ref class MonsterL : public Monster
 	{
 	public: MonsterL(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -738,8 +758,9 @@ namespace EndlessDungeonProject {
 	// 第 5 區（照同樣格式新寫的）
 	// =========================================================================
 
-	// MonsterM｜三連狙擊：第 0、20、40 Tick 各射一組 3 顆快速子彈（±8 度），每組都重新瞄準玩家
-	// 一輪 300 Tick
+	/// @brief MonsterM｜三連狙擊：第 0、20、40 Tick 各射一組 3 顆快速子彈（±8 度），每組都重新瞄準玩家
+	///
+	/// 一輪 300 Tick
 	public ref class MonsterM : public Monster
 	{
 	public: MonsterM(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -766,9 +787,9 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterN｜波浪環：第 0 Tick 往四面八方射 8 顆波浪子彈（相鄰的擺動方向相反），
-	// 第 90 Tick 再射 8 顆一般子彈（錯開 22.5 度）
-	// 一輪 360 Tick
+	/// @brief MonsterN｜波浪環：第 0 Tick 往四面八方射 8 顆波浪子彈（相鄰的擺動方向相反），第 90 Tick 再射 8 顆一般子彈（錯開 22.5 度）
+	///
+	/// 一輪 360 Tick
 	public ref class MonsterN : public Monster
 	{
 	public: MonsterN(Vector2d^ position, Room^ homeRoom, Random^ random)
@@ -803,8 +824,9 @@ namespace EndlessDungeonProject {
 	}
 	};
 
-	// MonsterO｜三段綜合：第 0 Tick 環形 16 顆、第 60 Tick 3 顆追蹤（-30、0、30 度）、第 120 Tick 5 顆快速扇形（每隔 12 度）
-	// 一輪 360 Tick
+	/// @brief MonsterO｜三段綜合：第 0 Tick 環形 16 顆、第 60 Tick 3 顆追蹤（-30、0、30 度）、第 120 Tick 5 顆快速扇形（每隔 12 度）
+	///
+	/// 一輪 360 Tick
 	public ref class MonsterO : public Monster
 	{
 	public: MonsterO(Vector2d^ position, Room^ homeRoom, Random^ random)

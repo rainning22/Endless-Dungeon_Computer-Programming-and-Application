@@ -84,20 +84,30 @@ Each attribute can be upgraded up to Level 10.
 
 Player progression is saved locally in `player.dat` and retained between game sessions.
 
+
 ## Game Modes
 
-| Mode | Description |
-| --- | --- |
-| Normal Mode | Explore the endless dungeon, defeat enemies, collect equipment, learn skills, and earn permanent upgrade points. |
-| Demo Mode | Explore a fixed dungeon consisting of 11 rooms, including the starting room, five regular rooms, and five boss rooms. |
+### Normal Mode
 
-Demo Mode provides:
+Explore a procedurally generated dungeon, defeat enemies,
+collect weapons, learn skills, and earn permanent upgrade
+points.
 
-- All 26 weapons.
-- All seven skills.
-- 99,999 HP and SP.
-- Access to different zone themes and boss encounters.
-- No permanent progression or save modification.
+### Demo Mode
+
+A predefined dungeon consisting of 11 rooms, including
+the starting room and ten additional rooms across five
+zone levels.
+
+- Zone 1: Obstacle room and boss room.
+- Zone 2: Trap room and boss room.
+- Zone 3: Normal room and boss room.
+- Zone 4: Normal room and boss room.
+- Zone 5: Normal room and boss room.
+
+Demo Mode provides access to all weapons and skills
+without affecting permanent player progression.
+
 
 ## Controls
 
@@ -205,13 +215,26 @@ YouTube gameplay demonstration:
 
 https://youtu.be/FpLqFfQWJf0
 
+
 ## Documentation
 
-The technical documentation is generated using Doxygen, including namespaces, classes, member functions, and class relationships.
+The source code includes Doxygen-compatible comments
+describing classes, member variables, functions,
+parameters, and return values.
 
-Doxygen documentation:
+The documentation was generated using Doxygen and
+published through GitHub Pages.
 
-[Insert Doxygen Link Here]
+The generated documentation includes:
+
+- Namespace references
+- Class references
+- Class inheritance relationships
+- Member functions and variables
+- Source code navigation
+
+[Doxygen Documentation](YOUR_GITHUB_PAGES_URL)
+
 
 ## Future Improvements
 
@@ -226,10 +249,10 @@ Doxygen documentation:
 
 ## Project Members
 
-| Name | Student ID |
+| Name |
 | --- | --- |
-| 陳泓鈞 | 115221001 |
-| 邱琬庭 | 115221009 |
+| Hong-Jun, Chen |
+| Wan-Ting, Chiu |
 
 ## Course Information
 
@@ -244,15 +267,10 @@ This project was inspired by the following games:
 - Soul Knight — ChillyRoom, 2017.
 - The Binding of Isaac — Edmund McMillen, 2011.
 
-Selected enemy attack patterns and projectile implementations were adapted from the course reference project, `SampleProject`.
+## Game Assets
 
-### Game Assets
+- Dungeon tiles and sprite assets:
+  [Dungeon Tileset II by 0x72](https://0x72.itch.io/dungeontileset-ii)
+- Additional graphical assets were generated using ChatGPT.
 
-- Sprite assets: 0x72.
-- Original asset sources and license information: [Insert Asset Source and License Here]
-
-All third-party assets and reference code belong to their respective owners and remain subject to their original licenses.
-
----
-
-Endless Dungeon — Programming Languages and Applications Final Project
+Third-party assets remain subject to their respective licenses.

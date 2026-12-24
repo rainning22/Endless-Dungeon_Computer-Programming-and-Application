@@ -11,18 +11,16 @@ namespace EndlessDungeonProject {
 	using namespace System::Data;
 	using namespace System::Drawing;
 
-	/// <summary>
-	/// GameForm：遊戲本體
-	/// </summary>
+	/// @brief 遊戲畫面
 	public ref class GameForm : public System::Windows::Forms::Form
 	{
 	// ==================== 設計工具產生的變數 ====================
 	private: System::Windows::Forms::Timer^ timer1;
-	private: System::Windows::Forms::Button^ buttonPause;    // 右上角：暫停
-	private: System::Windows::Forms::Button^ buttonBackpack; // 右上角：背包
-	private: System::Windows::Forms::Button^ buttonResume;   // 暫停選單：繼續
-	private: System::Windows::Forms::Button^ buttonSettle;   // 暫停選單：結算並回到主畫面
-	private: System::Windows::Forms::Button^ buttonBackToMenu; // 結算畫面：回到主畫面
+	private: System::Windows::Forms::Button^ buttonPause;    ///< 右上角：暫停
+	private: System::Windows::Forms::Button^ buttonBackpack; ///< 右上角：背包
+	private: System::Windows::Forms::Button^ buttonResume;   ///< 暫停選單：繼續
+	private: System::Windows::Forms::Button^ buttonSettle;   ///< 暫停選單：結算並回到主畫面
+	private: System::Windows::Forms::Button^ buttonBackToMenu; ///< 結算畫面：回到主畫面
 	private: System::ComponentModel::IContainer^ components;
 
 	// ==================== 設計工具產生的 InitializeComponent ====================
@@ -144,28 +142,28 @@ namespace EndlessDungeonProject {
 
 	// ==================== private 變數 ====================
 	private:
-		GameController^ _controller;                  // 遊戲控制器：玩家、地圖都在裡面
-		bool _keyUp, _keyDown, _keyLeft, _keyRight;   // W A S D 目前是否按著（上、下、左、右）
-		bool _mouseLeftHeld;                          // 滑鼠左鍵（攻擊）目前是否按著
-		bool _useSkillRequested;                      // 滑鼠右鍵按了一下（施放技能），下次 Tick 交給遊戲控制器後清掉
-		array<Skill^>^ _skillChoices;                 // 升級選單的 3 個技能（nullptr = 沒有在選）
-		bool _isPaused;                               // 是否暫停中
-		bool _isSettled;                              // 是否已經結算過（結算按鈕和關視窗都會結算，只能算一次）
-		bool _isDead;                                 // 玩家是否已經倒下（HP 歸零）
-		System::Drawing::Font^ _hudFont;              // 左上角狀態列的字型
-		System::Drawing::Font^ _pauseFont;            // 暫停畫面「暫停」兩個字的字型（結算畫面的標題也用它）
-		System::Drawing::Font^ _resultFont;           // 結算畫面每一行資訊的字型
-		System::Drawing::Font^ _noteFont;             // 結算畫面最下面小字說明的字型
-		int _gainedPoints;                            // 結算：這次拿到幾點（> 0 代表突破了歷史最高等級）
-		int _historyMaxLevel;                         // 結算：結算後的歷史最高等級
-		bool _isDemoMode;                             // 是否是展示模式（主選單「展示」按鈕開的）：結算時不存檔
-		static const int ResultPanelWidth = 520;      // 結算畫面中間面板的寬
-		static const int ResultPanelHeight = 230;     // 結算畫面中間面板的高（4 行）
-		static const int ResultPanelTop = 160;        // 結算畫面中間面板的上緣（y 座標）
-		static const int SkillCardWidth = 300;        // 升級選單每張技能卡的寬
-		static const int SkillCardHeight = 190;       // 升級選單每張技能卡的高
-		static const int SkillCardGap = 30;           // 技能卡之間的間隔
-		static const int SkillCardTop = 210;          // 技能卡的上緣（y 座標）
+		GameController^ _controller;                  ///< 遊戲控制器：玩家、地圖都在裡面
+		bool _keyUp, _keyDown, _keyLeft, _keyRight;   ///< W A S D 目前是否按著（上、下、左、右）
+		bool _mouseLeftHeld;                          ///< 滑鼠左鍵（攻擊）目前是否按著
+		bool _useSkillRequested;                      ///< 滑鼠右鍵按了一下（施放技能），下次 Tick 交給遊戲控制器後清掉
+		array<Skill^>^ _skillChoices;                 ///< 升級選單的 3 個技能（nullptr = 沒有在選）
+		bool _isPaused;                               ///< 是否暫停中
+		bool _isSettled;                              ///< 是否已經結算過（結算按鈕和關視窗都會結算，只能算一次）
+		bool _isDead;                                 ///< 玩家是否已經倒下（HP 歸零）
+		System::Drawing::Font^ _hudFont;              ///< 左上角狀態列的字型
+		System::Drawing::Font^ _pauseFont;            ///< 暫停畫面「暫停」兩個字的字型（結算畫面的標題也用它）
+		System::Drawing::Font^ _resultFont;           ///< 結算畫面每一行資訊的字型
+		System::Drawing::Font^ _noteFont;             ///< 結算畫面最下面小字說明的字型
+		int _gainedPoints;                            ///< 結算：這次拿到幾點（> 0 代表突破了歷史最高等級）
+		int _historyMaxLevel;                         ///< 結算：結算後的歷史最高等級
+		bool _isDemoMode;                             ///< 是否是展示模式（主選單「展示」按鈕開的）：結算時不存檔
+		static const int ResultPanelWidth = 520;      ///< 結算畫面中間面板的寬
+		static const int ResultPanelHeight = 230;     ///< 結算畫面中間面板的高（4 行）
+		static const int ResultPanelTop = 160;        ///< 結算畫面中間面板的上緣（y 座標）
+		static const int SkillCardWidth = 300;        ///< 升級選單每張技能卡的寬
+		static const int SkillCardHeight = 190;       ///< 升級選單每張技能卡的高
+		static const int SkillCardGap = 30;           ///< 技能卡之間的間隔
+		static const int SkillCardTop = 210;          ///< 技能卡的上緣（y 座標）
 
 	// ==================== 建構子 / 解構子 ====================
 	public:
@@ -201,8 +199,9 @@ namespace EndlessDungeonProject {
 		}
 
 	// ==================== public 方法 ====================
-	// 切換成展示模式（Form1 的「展示」按鈕在 ShowDialog 之前呼叫）：
-	// 固定 10 間房間的地圖、所有武器和技能、HP / SP 99999；結算時不存檔
+	/// @brief 切換成展示模式（Form1 的「展示」按鈕在 ShowDialog 之前呼叫）：
+	///
+	/// 固定 10 間房間的地圖、所有武器和技能、HP / SP 99999；結算時不存檔
 	public: void StartDemoMode()
 	{
 		_isDemoMode = true;
@@ -210,7 +209,7 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== 設計工具產生的方法（事件處理） ====================
-	// 每 15ms：遊戲控制器更新一次（玩家移動、房間、地刺、寶箱、產生房間……），再要求重畫
+	/// @brief 每 15ms：遊戲控制器更新一次（玩家移動、房間、地刺、寶箱、產生房間……），再要求重畫
 	private: System::Void timer1_Tick(System::Object^ sender, System::EventArgs^ e) {
 		// 滑鼠位置：Cursor::Position 是整個螢幕的座標，PointToClient 換成表單裡的座標，再換成世界座標
 		Point mouseClient = this->PointToClient(System::Windows::Forms::Cursor::Position);
@@ -234,7 +233,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 繪圖：遊戲畫面 → 左上角狀態列 →（結算後）結算畫面 /（暫停中）半透明遮罩和「暫停」
+	/// @brief 繪圖：遊戲畫面 → 左上角狀態列 →（結算後）結算畫面 /（暫停中）半透明遮罩和「暫停」
 	private: System::Void GameForm_Paint(System::Object^ sender, System::Windows::Forms::PaintEventArgs^ e) {
 		_controller->Draw(e->Graphics, this->ClientSize.Width, this->ClientSize.Height);
 		DrawHud(e->Graphics);
@@ -253,11 +252,12 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 按下 / 放開 W A S D（W 上、S 下、A 左、D 右）：只記錄狀態，真正的移動在 timer1_Tick 裡做
-	// Q：打開背包
-	// Esc：暫停 / 繼續
-	// 結算畫面：Enter / Esc 回到主畫面
-	// （KeyPreview = true：就算按鈕拿到焦點，按鍵也會先送到表單這裡）
+	/// @brief 按下 / 放開 W A S D（W 上、S 下、A 左、D 右）：只記錄狀態，真正的移動在 timer1_Tick 裡做
+	///
+	/// Q：打開背包  
+	/// Esc：暫停 / 繼續  
+	/// 結算畫面：Enter / Esc 回到主畫面  
+	/// （KeyPreview = true：就算按鈕拿到焦點，按鍵也會先送到表單這裡）
 	private: System::Void GameForm_KeyDown(System::Object^ sender, System::Windows::Forms::KeyEventArgs^ e) {
 		// 結算畫面：只接受 Enter / Esc（回到主畫面）
 		if (_isSettled)
@@ -345,15 +345,16 @@ namespace EndlessDungeonProject {
 
 	private: System::Void GameForm_Load(System::Object^ sender, System::EventArgs^ e) {}
 
-	// 右上角「暫停」
+	/// @brief 右上角「暫停」
 	private: System::Void buttonPause_Click(System::Object^ sender, System::EventArgs^ e) {
 		PauseGame();
 	}
 
-	// 按下 / 放開滑鼠左鍵：攻擊（按住會照武器冷卻一直攻擊，真正的攻擊在 timer1_Tick 裡做）
-	// 按下滑鼠右鍵：施放技能（按一下施放一次）
-	// 升級選單開著時：左鍵點技能卡 = 選那個技能
-	// （點在按鈕上時是按鈕收到，表單不會收到，所以按暫停、背包不會順便攻擊）
+	/// @brief 按下 / 放開滑鼠左鍵：攻擊（按住會照武器冷卻一直攻擊，真正的攻擊在 timer1_Tick 裡做）
+	///
+	/// 按下滑鼠右鍵：施放技能（按一下施放一次）  
+	/// 升級選單開著時：左鍵點技能卡 = 選那個技能  
+	/// （點在按鈕上時是按鈕收到，表單不會收到，所以按暫停、背包不會順便攻擊）
 	private: System::Void GameForm_MouseDown(System::Object^ sender, System::Windows::Forms::MouseEventArgs^ e) {
 		if (_skillChoices != nullptr)
 		{
@@ -381,7 +382,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 滾輪：切換主動技能（往上滾 = 上一個、往下滾 = 下一個）
+	/// @brief 滾輪：切換主動技能（往上滾 = 上一個、往下滾 = 下一個）
 	private: System::Void GameForm_MouseWheel(System::Object^ sender, System::Windows::Forms::MouseEventArgs^ e) {
 		if (_isPaused || _isSettled || _skillChoices != nullptr)
 		{
@@ -404,9 +405,10 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// Tab：切換武器
-	// Tab 平常是 WinForms 用來「換到下一個按鈕」的鍵，不會送到 KeyDown，
-	// 所以要改寫 ProcessCmdKey（按鍵送給按鈕之前會先經過這裡）自己攔下來
+	/// @brief Tab：切換武器
+	///
+	/// Tab 平常是 WinForms 用來「換到下一個按鈕」的鍵，不會送到 KeyDown，  
+	/// 所以要改寫 ProcessCmdKey（按鍵送給按鈕之前會先經過這裡）自己攔下來
 	protected: virtual bool ProcessCmdKey(Message% msg, Keys keyData) override
 	{
 		if (keyData == Keys::Tab)
@@ -422,13 +424,14 @@ namespace EndlessDungeonProject {
 		return Form::ProcessCmdKey(msg, keyData);
 	}
 
-	// 右上角「背包」（和 Q 鍵一樣）
+	/// @brief 右上角「背包」（和 Q 鍵一樣）
 	private: System::Void buttonBackpack_Click(System::Object^ sender, System::EventArgs^ e) {
 		OpenBackpack();
 	}
 
-	// 打開背包：遊戲先停下來，選完武器關掉之後繼續
-	// （背包開著時計時器還是會跑，所以要自己停、自己開）
+	/// @brief 打開背包：遊戲先停下來，選完武器關掉之後繼續
+	///
+	/// （背包開著時計時器還是會跑，所以要自己停、自己開）
 	private: void OpenBackpack()
 	{
 		timer1->Stop();
@@ -443,24 +446,25 @@ namespace EndlessDungeonProject {
 		timer1->Start();
 	}
 
-	// 暫停選單「繼續」
+	/// @brief 暫停選單「繼續」
 	private: System::Void buttonResume_Click(System::Object^ sender, System::EventArgs^ e) {
 		ResumeGame();
 	}
 
-	// 暫停選單「結算並回到主畫面」：顯示結算畫面
+	/// @brief 暫停選單「結算並回到主畫面」：顯示結算畫面
 	private: System::Void buttonSettle_Click(System::Object^ sender, System::EventArgs^ e) {
 		SettleAndShowResult();
 	}
 
-	// 結算畫面「回到主畫面」：關閉遊戲表單（Form1 會再顯示出來）
+	/// @brief 結算畫面「回到主畫面」：關閉遊戲表單（Form1 會再顯示出來）
 	private: System::Void buttonBackToMenu_Click(System::Object^ sender, System::EventArgs^ e) {
 		this->Close();
 	}
 
-	// 表單要關閉時（視窗右上角的 X、Alt+F4、回到主畫面）：
-	//   還沒結算 → 先不要關（e->Cancel = true），改成顯示結算畫面，看完按「回到主畫面」才真的關
-	//   已經結算 → 照常關閉
+	/// @brief 表單要關閉時（視窗右上角的 X、Alt+F4、回到主畫面）：
+	///
+	/// 還沒結算 → 先不要關（e->Cancel = true），改成顯示結算畫面，看完按「回到主畫面」才真的關  
+	/// 已經結算 → 照常關閉
 	private: System::Void GameForm_FormClosing(System::Object^ sender, System::Windows::Forms::FormClosingEventArgs^ e) {
 		if (!_isSettled)
 		{
@@ -470,7 +474,7 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== private 方法 ====================
-	// 暫停：停止計時器（遊戲不再更新），顯示暫停選單
+	/// @brief 暫停：停止計時器（遊戲不再更新），顯示暫停選單
 	private: void PauseGame()
 	{
 		_isPaused = true;
@@ -483,7 +487,7 @@ namespace EndlessDungeonProject {
 		this->Invalidate();   // 計時器停了，要自己叫它重畫一次，才會畫出暫停遮罩
 	}
 
-	// 繼續：隱藏暫停選單，重新啟動計時器
+	/// @brief 繼續：隱藏暫停選單，重新啟動計時器
 	private: void ResumeGame()
 	{
 		_isPaused = false;
@@ -496,7 +500,7 @@ namespace EndlessDungeonProject {
 		timer1->Start();
 	}
 
-	// 結算並顯示結算畫面（只會做一次）：停止遊戲、算點數存檔、記下要顯示的數字、換成結算畫面的按鈕
+	/// @brief 結算並顯示結算畫面（只會做一次）：停止遊戲、算點數存檔、記下要顯示的數字、換成結算畫面的按鈕
 	private: void SettleAndShowResult()
 	{
 		if (_isSettled)
@@ -537,7 +541,7 @@ namespace EndlessDungeonProject {
 		this->Invalidate();              // 計時器停了，要自己叫它重畫，結算畫面才會出現
 	}
 
-	// 升級：遊戲停下來，抽 3 個技能顯示在畫面上（右上角按鈕先藏起來，避免按背包又讓遊戲開始跑）
+	/// @brief 升級：遊戲停下來，抽 3 個技能顯示在畫面上（右上角按鈕先藏起來，避免按背包又讓遊戲開始跑）
 	private: void ShowSkillChoices()
 	{
 		timer1->Stop();
@@ -548,7 +552,7 @@ namespace EndlessDungeonProject {
 		this->Invalidate();   // 計時器停了，要自己叫它重畫，選單才會出現
 	}
 
-	// 選了第 index 個技能：學會它；如果一次升了好幾級，再抽下一組；都選完了就繼續遊戲
+	/// @brief 選了第 index 個技能：學會它；如果一次升了好幾級，再抽下一組；都選完了就繼續遊戲
 	private: void ChooseSkill(int index)
 	{
 		if (index >= _skillChoices->Length)
@@ -570,7 +574,7 @@ namespace EndlessDungeonProject {
 		timer1->Start();
 	}
 
-	// 第 index 張技能卡的位置：3 張排一排、水平置中
+	/// @brief 第 index 張技能卡的位置：3 張排一排、水平置中
 	private: Rectangle SkillCardRect(int index)
 	{
 		int totalWidth = SkillCardWidth * 3 + SkillCardGap * 2;
@@ -578,7 +582,7 @@ namespace EndlessDungeonProject {
 		return Rectangle(firstLeft + index * (SkillCardWidth + SkillCardGap), SkillCardTop, SkillCardWidth, SkillCardHeight);
 	}
 
-	// 升級選單：半透明遮罩 + 標題 + 3 張技能卡（按鍵、名稱、主動 / 被動、說明）
+	/// @brief 升級選單：半透明遮罩 + 標題 + 3 張技能卡（按鍵、名稱、主動 / 被動、說明）
 	private: void DrawSkillChoices(Graphics^ graphics)
 	{
 		SolidBrush^ maskBrush = gcnew SolidBrush(Color::FromArgb(160, 0, 0, 0));
@@ -614,14 +618,14 @@ namespace EndlessDungeonProject {
 		delete center;
 	}
 
-	// 遊戲結束（玩家倒下）：顯示「你倒下了」的結算畫面
+	/// @brief 遊戲結束（玩家倒下）：顯示「你倒下了」的結算畫面
 	private: void GameOver()
 	{
 		_isDead = true;
 		SettleAndShowResult();
 	}
 
-	// 把四個方向鍵都當作放開
+	/// @brief 把四個方向鍵都當作放開
 	private: void ClearKeys()
 	{
 		_keyUp = false;
@@ -632,7 +636,7 @@ namespace EndlessDungeonProject {
 		_useSkillRequested = false;
 	}
 
-	// 左上角的狀態列：直接讀遊戲控制器裡的玩家和目前房間
+	/// @brief 左上角的狀態列：直接讀遊戲控制器裡的玩家和目前房間
 	private: void DrawHud(Graphics^ graphics)
 	{
 		Player^ player = _controller->MainPlayer;
@@ -690,7 +694,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 畫一條狀態條：深色底 → 依照 value / maxValue 的比例畫彩色部分 → 白框 → 文字
+	/// @brief 畫一條狀態條：深色底 → 依照 value / maxValue 的比例畫彩色部分 → 白框 → 文字
 	private: void DrawBar(Graphics^ graphics, int left, int top, int width, int height, int value, int maxValue, Color color, String^ text)
 	{
 		SolidBrush^ backBrush = gcnew SolidBrush(Color::FromArgb(160, 20, 20, 20));   // 半透明深灰底
@@ -711,7 +715,7 @@ namespace EndlessDungeonProject {
 		delete fillBrush;
 	}
 
-	// 暫停畫面：整個視窗蓋一層半透明黑色，中間上方寫「暫停」（按鈕是控制項，會自己畫在上面）
+	/// @brief 暫停畫面：整個視窗蓋一層半透明黑色，中間上方寫「暫停」（按鈕是控制項，會自己畫在上面）
 	private: void DrawPauseOverlay(Graphics^ graphics)
 	{
 		SolidBrush^ maskBrush = gcnew SolidBrush(Color::FromArgb(150, 0, 0, 0));
@@ -724,7 +728,7 @@ namespace EndlessDungeonProject {
 		delete center;
 	}
 
-	// 結算畫面：半透明遮罩（倒下是暗紅色、自己結算是黑色）+ 標題 + 中間一塊面板寫這場的資訊
+	/// @brief 結算畫面：半透明遮罩（倒下是暗紅色、自己結算是黑色）+ 標題 + 中間一塊面板寫這場的資訊
 	private: void DrawResultScreen(Graphics^ graphics)
 	{
 		int width = this->ClientSize.Width;
@@ -781,7 +785,7 @@ namespace EndlessDungeonProject {
 		delete center;
 	}
 
-	// 結算畫面的一行：項目名稱靠左、數值靠右（左右各留 40 像素）
+	/// @brief 結算畫面的一行：項目名稱靠左、數值靠右（左右各留 40 像素）
 	private: void DrawResultRow(Graphics^ graphics, String^ label, String^ value, Brush^ valueBrush, int panelLeft, int rowTop, int panelWidth)
 	{
 		graphics->DrawString(label, _resultFont, Brushes::White, (float)(panelLeft + 40), (float)rowTop);

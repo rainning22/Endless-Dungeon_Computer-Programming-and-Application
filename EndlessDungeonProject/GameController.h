@@ -6,55 +6,60 @@
 #include "EnemyBullet.h"   // 怪物射出的子彈
 #include "Vector2d.h"
 // =============================================================================
-// GameController.h ── 遊戲控制器
-// -----------------------------------------------------------------------------
-// 管理整場遊戲：玩家（MainPlayer）、地圖（Rooms）、怪物（Monsters）、子彈。
-// GameForm 只要每次 Tick 呼叫 Update(按鍵)、重畫時呼叫 Draw，其他都在這裡處理。
-//
-// 地圖 = 一堆房間（Rooms），全部用「格子座標」記錄。
-// 每個房間（起始房間除外）另外記一條 EntryRoad：從上一個房間通到它的通道。
-//
-// 通道：寬 5 格（兩側各 1 格牆 + 中間 3 格地板），接在房間牆的正中間。
-//       通道的矩形會從 A 房間的牆一路蓋到 B 房間的牆（兩端各多 1 格），
-//       畫地板時這兩格會蓋掉房間的牆，門就打開了。
-//
-// 區域等級：新房間沿用上一個房間的等級；從 Boss 房再往外開出去的房間等級 +1。
-//
-// 無盡生成：玩家走進某個房間時，才幫這個房間和它的鄰居「產生周圍的房間」（決定往外開哪些通道、
-//           放新房間），所以地圖永遠比玩家多準備一層。
-//
-// 方向一律用數字：0 上、1 右、2 下、3 左
-//
-// 分工：GameController 管「整場遊戲」的事 ── 玩家、產生和連接房間、找玩家在哪個房間、
-//       把資料在玩家和房間之間傳來傳去、結算。
-//       「單一房間自己的事」（類型、障礙牆、地刺、寶箱、地板範圍、圖片、畫圖）寫在 Room 裡。
-//       「玩家自己的事」（移動、碰撞、受傷、補血、升級、畫圖）寫在 Player 裡。
-//
-// 怪物：新房間加進地圖時就放好怪物（第 1~5 區、一般 / 障礙 / 陷阱房），每區三種（見 Monster.h）。
-//   加載判斷：在畫面內的怪物才會更新（走動、攻擊）、才會畫出來，不管在哪個房間；
-//             畫面外的怪物就停在原地，等玩家走近、出現在畫面上才開始動。
-//   互相攻擊：玩家的子彈 / 近戰揮砍打到怪物 → 怪物扣血；怪物的子彈打到玩家 → 玩家扣 1 HP。
-//             近戰揮砍的整段動畫期間，刀揮到的範圍內的怪物子彈會被打掉。
-//   封門：房間還有怪物時，往後的通道封住（Room::MonsterCount、IsSealed），進來的路不封。
-//   數量：第 1、2 區 2~4 隻、第 3、4 區 3~5 隻、第 5 區以後 3~6 隻。
-//   第 6 區以後沿用第 5 區的怪物，數值加強（Monster::Strengthen）。
-//   打死怪物：得到經驗值（(等級 + ExtraLevel) × 3），30% 機率回 2 SP。
-//
-// Boss（見 Boss.h）：Boss 房加進地圖時，在正中間放一隻 Boss，也放在 Monsters 裡（打怪、子彈、畫圖都共用），
-//   但不算在房間的 MonsterCount 裡 → 完全不會封門。衝撞中碰到玩家扣 1 HP；
-//   打倒後得到經驗值 20 × 區域等級、回 10 SP，房間正中間出現寶箱（武器等級 = 區域等級 + 1，最多 5）。
-//   畫面下方顯示 Boss 的血條。
-//
-// 技能（見 Skill.h）：右鍵施放現在選的主動技能；土牆擋怪物子彈、腐蝕軌跡扣怪物血都透過 Player 問技能。
-//   多重射擊：遠程 / 法術武器一次射出 1 + ExtraBullets 顆子彈，以攻擊方向為中心每顆隔 10 度。
-//
-// 小地圖（DrawMinimap）：來過的房間（Room::Visited，含通往它的通道）才畫出來，以玩家為中心。
-//
-// 碰撞（見 CollisionBox.h）：玩家、怪物、子彈各有一個碰撞箱 Box，
-//   「有沒有碰到」一律用 a->Box->Overlaps(a->Position, b->Box, b->Position)。牆壁不用碰撞箱。
-//
-// 玩家和房間之間用 PlayerUpdateData 傳資料：每個房間的 Update 回傳「玩家這次要怎麼變」，
-// 加總之後交給 MainPlayer->Update。Player 只認識 Room，不認識 GameController，所以不會互相引用。
+/**
+@file GameController.h
+@brief 遊戲控制器
+
+@verbatim
+管理整場遊戲：玩家（MainPlayer）、地圖（Rooms）、怪物（Monsters）、子彈。
+GameForm 只要每次 Tick 呼叫 Update(按鍵)、重畫時呼叫 Draw，其他都在這裡處理。
+
+地圖 = 一堆房間（Rooms），全部用「格子座標」記錄。
+每個房間（起始房間除外）另外記一條 EntryRoad：從上一個房間通到它的通道。
+
+通道：寬 5 格（兩側各 1 格牆 + 中間 3 格地板），接在房間牆的正中間。
+      通道的矩形會從 A 房間的牆一路蓋到 B 房間的牆（兩端各多 1 格），
+      畫地板時這兩格會蓋掉房間的牆，門就打開了。
+
+區域等級：新房間沿用上一個房間的等級；從 Boss 房再往外開出去的房間等級 +1。
+
+無盡生成：玩家走進某個房間時，才幫這個房間和它的鄰居「產生周圍的房間」（決定往外開哪些通道、
+          放新房間），所以地圖永遠比玩家多準備一層。
+
+方向一律用數字：0 上、1 右、2 下、3 左
+
+分工：GameController 管「整場遊戲」的事 ── 玩家、產生和連接房間、找玩家在哪個房間、
+      把資料在玩家和房間之間傳來傳去、結算。
+      「單一房間自己的事」（類型、障礙牆、地刺、寶箱、地板範圍、圖片、畫圖）寫在 Room 裡。
+      「玩家自己的事」（移動、碰撞、受傷、補血、升級、畫圖）寫在 Player 裡。
+
+怪物：新房間加進地圖時就放好怪物（第 1~5 區、一般 / 障礙 / 陷阱房），每區三種（見 Monster.h）。
+  加載判斷：在畫面內的怪物才會更新（走動、攻擊）、才會畫出來，不管在哪個房間；
+            畫面外的怪物就停在原地，等玩家走近、出現在畫面上才開始動。
+  互相攻擊：玩家的子彈 / 近戰揮砍打到怪物 → 怪物扣血；怪物的子彈打到玩家 → 玩家扣 1 HP。
+            近戰揮砍的整段動畫期間，刀揮到的範圍內的怪物子彈會被打掉。
+  封門：房間還有怪物時，往後的通道封住（Room::MonsterCount、IsSealed），進來的路不封。
+  數量：第 1、2 區 2~4 隻、第 3、4 區 3~5 隻、第 5 區以後 3~6 隻。
+  第 6 區以後沿用第 5 區的怪物，數值加強（Monster::Strengthen）。
+  打死怪物：得到經驗值（(等級 + ExtraLevel) × 3），30% 機率回 2 SP。
+
+Boss（見 Boss.h）：Boss 房加進地圖時，在正中間放一隻 Boss，也放在 Monsters 裡（打怪、子彈、畫圖都共用），
+  但不算在房間的 MonsterCount 裡 → 完全不會封門。衝撞中碰到玩家扣 1 HP；
+  打倒後得到經驗值 20 × 區域等級、回 10 SP，房間正中間出現寶箱（武器等級 = 區域等級 + 1，最多 5）。
+  畫面下方顯示 Boss 的血條。
+
+技能（見 Skill.h）：右鍵施放現在選的主動技能；土牆擋怪物子彈、腐蝕軌跡扣怪物血都透過 Player 問技能。
+  多重射擊：遠程 / 法術武器一次射出 1 + ExtraBullets 顆子彈，以攻擊方向為中心每顆隔 10 度。
+
+小地圖（DrawMinimap）：來過的房間（Room::Visited，含通往它的通道）才畫出來，以玩家為中心。
+
+碰撞（見 CollisionBox.h）：玩家、怪物、子彈各有一個碰撞箱 Box，
+  「有沒有碰到」一律用 a->Box->Overlaps(a->Position, b->Box, b->Position)。牆壁不用碰撞箱。
+
+玩家和房間之間用 PlayerUpdateData 傳資料：每個房間的 Update 回傳「玩家這次要怎麼變」，
+加總之後交給 MainPlayer->Update。Player 只認識 Room，不認識 GameController，所以不會互相引用。
+@endverbatim
+*/
 // =============================================================================
 
 namespace EndlessDungeonProject {
@@ -63,26 +68,29 @@ namespace EndlessDungeonProject {
 	using namespace System::Drawing;
 	using namespace System::Collections::Generic;
 
+	/// @brief 遊戲控制器
+	///
+	/// 詳細說明見檔案 GameController.h
 	public ref class GameController
 	{
 	// ==================== public 變數 ====================
 	public:
-		static const int DefaultRoadLength = 10;   // 通道預設長度（兩個房間的牆之間隔幾格）
-		static const int BossRoomInterval = 10;    // 每第 10 個房間是 Boss 房
-		static const int BossRoomSize = 21;        // Boss 房大小（含牆）
+		static const int DefaultRoadLength = 10;   ///< 通道預設長度（兩個房間的牆之間隔幾格）
+		static const int BossRoomInterval = 10;    ///< 每第 10 個房間是 Boss 房
+		static const int BossRoomSize = 21;        ///< Boss 房大小（含牆）
 
-		Player^ MainPlayer;    // 玩家（叫 MainPlayer 是為了不和類別名稱 Player 撞名）
-		List<Room^>^ Rooms;    // 所有房間
-		Room^ CurrentRoom;     // 玩家目前所在的房間（通道算在它通往的那個房間裡）
-		List<Bullet^>^ Bullets;   // 飛行中的子彈（遠程武器、法杖射出的）
-		List<Monster^>^ Monsters;               // 所有活著的怪物（每隻記得自己在哪個房間）
-		List<StandardBullet^>^ EnemyBullets;    // 怪物射出的子彈（三種子彈放在同一個列表）
-		int MonstersKilled;                     // 這場打倒幾隻怪物（結算畫面顯示）
-		int HighestZoneLevel;                   // 這場到過的最高區域等級（結算畫面顯示）
+		Player^ MainPlayer;    ///< 玩家（叫 MainPlayer 是為了不和類別名稱 Player 撞名）
+		List<Room^>^ Rooms;    ///< 所有房間
+		Room^ CurrentRoom;     ///< 玩家目前所在的房間（通道算在它通往的那個房間裡）
+		List<Bullet^>^ Bullets;   ///< 飛行中的子彈（遠程武器、法杖射出的）
+		List<Monster^>^ Monsters;               ///< 所有活著的怪物（每隻記得自己在哪個房間）
+		List<StandardBullet^>^ EnemyBullets;    ///< 怪物射出的子彈（三種子彈放在同一個列表）
+		int MonstersKilled;                     ///< 這場打倒幾隻怪物（結算畫面顯示）
+		int HighestZoneLevel;                   ///< 這場到過的最高區域等級（結算畫面顯示）
 
 	// ==================== private 變數 ====================
 	private:
-		Random^ _random;   // 整個地圖共用一個亂數產生器
+		Random^ _random;   ///< 整個地圖共用一個亂數產生器
 
 	// ==================== 建構子 ====================
 	public: GameController()
@@ -106,7 +114,7 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== public 方法 ====================
-	// 世界座標 worldPosition 這一點能不能站（玩家碰撞用）
+	/// @brief 世界座標 worldPosition 這一點能不能站（玩家碰撞用）
 	public: bool IsWalkableAt(Vector2d^ worldPosition)
 	{
 		int tileX = Room::WorldToTile(worldPosition->X);
@@ -121,14 +129,15 @@ namespace EndlessDungeonProject {
 		return false;
 	}
 
-	// 每次 Tick 呼叫（GameForm 的 timer1_Tick）：
-	//   玩家移動 → 每個房間更新（找玩家在哪個房間、地刺、寶箱）→ 玩家攻擊
-	//   → 玩家的子彈飛、打怪物 → 怪物更新（只有畫面內的）→ 怪物的子彈飛、打玩家
-	//   → 移除死掉的怪物 → 產生周圍的房間 → 玩家套用變化量
-	// up / down / left / right = W S A D 有沒有按著、attack = 滑鼠左鍵有沒有按著
-	// useSkill = 這次 Tick 有沒有按滑鼠右鍵（施放技能，按一下只算一次）
-	// mouseWorld = 滑鼠指到的世界座標（攻擊方向：從玩家的手往滑鼠）
-	// screenWidth / screenHeight = 視窗大小（判斷怪物在不在畫面內）
+	/// @brief 每次 Tick 呼叫（GameForm 的 timer1_Tick）：
+	///
+	/// 玩家移動 → 每個房間更新（找玩家在哪個房間、地刺、寶箱）→ 玩家攻擊  
+	/// → 玩家的子彈飛、打怪物 → 怪物更新（只有畫面內的）→ 怪物的子彈飛、打玩家  
+	/// → 移除死掉的怪物 → 產生周圍的房間 → 玩家套用變化量  
+	/// up / down / left / right = W S A D 有沒有按著、attack = 滑鼠左鍵有沒有按著  
+	/// useSkill = 這次 Tick 有沒有按滑鼠右鍵（施放技能，按一下只算一次）  
+	/// mouseWorld = 滑鼠指到的世界座標（攻擊方向：從玩家的手往滑鼠）  
+	/// screenWidth / screenHeight = 視窗大小（判斷怪物在不在畫面內）
 	public: void Update(bool up, bool down, bool left, bool right, bool attack, bool useSkill, Vector2d^ mouseWorld, int screenWidth, int screenHeight)
 	{
 		// 移動（會檢查牆壁）：玩家所在的房間會連四個鄰居一起檢查能不能站
@@ -216,8 +225,9 @@ namespace EndlessDungeonProject {
 		MainPlayer->Update(playerChange);
 	}
 
-	// 畫整個遊戲畫面：房間 → 玩家（玩家永遠在視窗中心）
-	// screenWidth / screenHeight = 視窗大小（不在畫面內的房間就不畫）
+	/// @brief 畫整個遊戲畫面：房間 → 玩家（玩家永遠在視窗中心）
+	///
+	/// screenWidth / screenHeight = 視窗大小（不在畫面內的房間就不畫）
 	public: void Draw(Graphics^ graphics, int screenWidth, int screenHeight)
 	{
 		// 世界座標 → 螢幕座標的位移量：螢幕座標 = 世界座標 + offset
@@ -272,9 +282,10 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 小地圖：畫在 (left, top) 大小 width × height 的框裡，以玩家為中心，1 格 = 3 像素
-	// 只畫來過的房間（Room::Visited）：地板 + 通往它的通道（通道算在它通往的房間裡）
-	// 顏色：一般房灰色、玩家所在的房間淺灰、Boss 房紅色、還沒打開的寶箱房金色，玩家是白點
+	/// @brief 小地圖：畫在 (left, top) 大小 width × height 的框裡，以玩家為中心，1 格 = 3 像素
+	///
+	/// 只畫來過的房間（Room::Visited）：地板 + 通往它的通道（通道算在它通往的房間裡）  
+	/// 顏色：一般房灰色、玩家所在的房間淺灰、Boss 房紅色、還沒打開的寶箱房金色，玩家是白點
 	public: void DrawMinimap(Graphics^ graphics, int left, int top, int width, int height)
 	{
 		const int pixelsPerTile = 3;
@@ -329,9 +340,10 @@ namespace EndlessDungeonProject {
 		graphics->DrawRectangle(Pens::White, left, top, width, height);
 	}
 
-	// 世界座標 → 螢幕座標的位移量：螢幕座標 = 世界座標 + offset
-	// 讓玩家剛好在視窗中心；所有東西都用同一組 offset 畫，才會對齊
-	// （先轉成 int 再放進向量，offset 一定是整數像素，畫出來的圖塊之間才不會有縫）
+	/// @brief 世界座標 → 螢幕座標的位移量：螢幕座標 = 世界座標 + offset
+	///
+	/// 讓玩家剛好在視窗中心；所有東西都用同一組 offset 畫，才會對齊  
+	/// （先轉成 int 再放進向量，offset 一定是整數像素，畫出來的圖塊之間才不會有縫）
 	public: Vector2d^ ScreenOffset(int screenWidth, int screenHeight)
 	{
 		return gcnew Vector2d(
@@ -339,15 +351,16 @@ namespace EndlessDungeonProject {
 			(float)(screenHeight / 2 - (int)MainPlayer->Position->Y));
 	}
 
-	// 螢幕座標 → 世界座標（滑鼠位置換算用）：世界座標 = 螢幕座標 - offset
+	/// @brief 螢幕座標 → 世界座標（滑鼠位置換算用）：世界座標 = 螢幕座標 - offset
 	public: Vector2d^ ScreenToWorld(int screenX, int screenY, int screenWidth, int screenHeight)
 	{
 		return gcnew Vector2d((float)screenX, (float)screenY) - ScreenOffset(screenWidth, screenHeight);
 	}
 
-	// 結算：這場達到的等級超過「歷史最高等級」時，超過的部分變成升級點數，存回 player.dat
-	// 所以累積拿到的點數 = 歷史最高等級，重複刷同一個等級不會多拿點數
-	// 回傳這次拿到幾點
+	/// @brief 結算：這場達到的等級超過「歷史最高等級」時，超過的部分變成升級點數，存回 player.dat
+	///
+	/// 所以累積拿到的點數 = 歷史最高等級，重複刷同一個等級不會多拿點數  
+	/// 回傳這次拿到幾點
 	public: int Settle()
 	{
 		PlayerData^ saveData = gcnew PlayerData();
@@ -364,10 +377,11 @@ namespace EndlessDungeonProject {
 		return gainedPoints;
 	}
 
-	// 展示模式（主選單右下角「展示」按鈕，GameForm::StartDemoMode 呼叫）：
-	//   玩家拿到所有武器、所有技能、HP / SP 99999（Player::SetupDemo）
-	//   地圖固定 11 間、往右排成一直線：起始房 → Lv.1 房間 → Lv.1 Boss → Lv.2 房間 → …… → Lv.5 Boss
-	//   每間都標成「周圍已經產生過」，GenerateAroundRoom 就不會再長出新房間
+	/// @brief 展示模式（主選單右下角「展示」按鈕，GameForm::StartDemoMode 呼叫）：
+	///
+	/// 玩家拿到所有武器、所有技能、HP / SP 99999（Player::SetupDemo）  
+	/// 地圖固定 11 間、往右排成一直線：起始房 → Lv.1 房間 → Lv.1 Boss → Lv.2 房間 → …… → Lv.5 Boss  
+	/// 每間都標成「周圍已經產生過」，GenerateAroundRoom 就不會再長出新房間
 	public: void SetupDemo()
 	{
 		MainPlayer->SetupDemo();
@@ -394,8 +408,9 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== private 方法 ====================
-	// 攻擊方向（長度 1 的向量）：從玩家的手指向滑鼠
-	// 滑鼠剛好在手上（距離 0，沒有方向）時，改用玩家面向的方向
+	/// @brief 攻擊方向（長度 1 的向量）：從玩家的手指向滑鼠
+	///
+	/// 滑鼠剛好在手上（距離 0，沒有方向）時，改用玩家面向的方向
 	private: Vector2d^ FindAttackDirection(Vector2d^ mouseWorld)
 	{
 		Vector2d^ toMouse = mouseWorld - MainPlayer->HandPosition();
@@ -406,10 +421,11 @@ namespace EndlessDungeonProject {
 		return toMouse->Normalized();
 	}
 
-	// 近戰揮砍的判定：target 這一點在不在刀揮得到的範圍內
-	//   距離：手到 target 在 reach 以內
-	//   角度：在攻擊方向左右 75 度以內（揮砍動畫是從 -70 度揮到 +70 度，判定範圍稍微大一點）
-	// 攻擊方向（AttackAngle）是 360 度任意方向：從玩家的手指向滑鼠
+	/// @brief 近戰揮砍的判定：target 這一點在不在刀揮得到的範圍內
+	///
+	/// 距離：手到 target 在 reach 以內  
+	/// 角度：在攻擊方向左右 75 度以內（揮砍動畫是從 -70 度揮到 +70 度，判定範圍稍微大一點）  
+	/// 攻擊方向（AttackAngle）是 360 度任意方向：從玩家的手指向滑鼠
 	private: bool IsInMeleeRange(Weapon^ weapon, Vector2d^ hand, Vector2d^ target, float reach)
 	{
 		Vector2d^ toTarget = target - hand;
@@ -426,13 +442,13 @@ namespace EndlessDungeonProject {
 		return angleDifference <= 75;
 	}
 
-	// 武器的揮砍距離 = 武器長度（圖片高度 × 放大倍數）+ 24（怪物半個身體寬、子彈的大小）
+	/// @brief 武器的揮砍距離 = 武器長度（圖片高度 × 放大倍數）+ 24（怪物半個身體寬、子彈的大小）
 	private: float MeleeReach(Weapon^ weapon)
 	{
 		return (float)(weapon->Image->Height * Weapon::ImageScale + 24);
 	}
 
-	// 近戰揮砍打怪物（攻擊的那一刻判斷一次）：範圍內的怪物都會被砍到（不管在哪個房間）
+	/// @brief 近戰揮砍打怪物（攻擊的那一刻判斷一次）：範圍內的怪物都會被砍到（不管在哪個房間）
 	private: void HitMonstersWithMelee(Weapon^ weapon)
 	{
 		Vector2d^ hand = MainPlayer->HandPosition();
@@ -449,8 +465,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 近戰揮砍打掉子彈：揮砍動畫的整段期間（AttackTicks > 0）每次 Tick 都判斷，
-	// 範圍內的怪物子彈直接消失（只判斷攻擊那一刻的話，剛好晚一點飛進來的子彈會穿過刀）
+	/// @brief 近戰揮砍打掉子彈：揮砍動畫的整段期間（AttackTicks > 0）每次 Tick 都判斷，範圍內的怪物子彈直接消失（只判斷攻擊那一刻的話，剛好晚一點飛進來的子彈會穿過刀）
 	private: void DestroyEnemyBulletsWithMelee()
 	{
 		Weapon^ weapon = MainPlayer->CurrentWeapon();
@@ -470,8 +485,9 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 玩家的子彈往前飛：打到怪物就扣血、子彈消失；時間到的也移除
-	// 從後面往前跑：RemoveAt 刪掉一顆之後，後面的子彈會往前補位，從後面刪才不會跳過
+	/// @brief 玩家的子彈往前飛：打到怪物就扣血、子彈消失；時間到的也移除
+	///
+	/// 從後面往前跑：RemoveAt 刪掉一顆之後，後面的子彈會往前補位，從後面刪才不會跳過
 	private: void UpdateBullets()
 	{
 		for (int index = Bullets->Count - 1; index >= 0; index--)
@@ -497,9 +513,10 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 怪物的子彈往前飛：打到玩家就扣 1 HP、子彈消失；時間到的也移除
-	// playerTarget = 玩家身體中心（追蹤子彈要追這一點）
-	// 回傳玩家這次要扣多少血（玩家有無敵時間，扣血交給 MainPlayer->Update 處理）
+	/// @brief 怪物的子彈往前飛：打到玩家就扣 1 HP、子彈消失；時間到的也移除
+	///
+	/// playerTarget = 玩家身體中心（追蹤子彈要追這一點）  
+	/// 回傳玩家這次要扣多少血（玩家有無敵時間，扣血交給 MainPlayer->Update 處理）
 	private: PlayerUpdateData^ UpdateEnemyBullets(Vector2d^ playerTarget)
 	{
 		PlayerUpdateData^ result = gcnew PlayerUpdateData();
@@ -525,9 +542,10 @@ namespace EndlessDungeonProject {
 		return result;
 	}
 
-	// 移除血量歸零的怪物，回傳打死怪物的獎勵：
-	//   一般怪物：經驗值（等級 × 3）、30% 機率回 2 SP，房間的 MonsterCount - 1
-	//   Boss    ：經驗值 20 × 區域等級、回 10 SP，房間正中間出現寶箱（Boss 不算在 MonsterCount 裡）
+	/// @brief 移除血量歸零的怪物，回傳打死怪物的獎勵：
+	///
+	/// 一般怪物：經驗值（等級 × 3）、30％ 機率回 2 SP，房間的 MonsterCount - 1  
+	/// Boss    ：經驗值 20 × 區域等級、回 10 SP，房間正中間出現寶箱（Boss 不算在 MonsterCount 裡）
 	private: PlayerUpdateData^ RemoveDeadMonsters()
 	{
 		PlayerUpdateData^ reward = gcnew PlayerUpdateData();
@@ -560,7 +578,7 @@ namespace EndlessDungeonProject {
 		return reward;
 	}
 
-	// 怪物在不在畫面內（碰撞箱往外多抓 30 像素，圖片比碰撞箱大一點）：更新和畫圖的加載判斷都用它
+	/// @brief 怪物在不在畫面內（碰撞箱往外多抓 30 像素，圖片比碰撞箱大一點）：更新和畫圖的加載判斷都用它
 	private: bool IsOnScreen(Monster^ monster, Vector2d^ offset, Rectangle screenRect)
 	{
 		RectangleF monsterRect = monster->Box->WorldRect(monster->Position);
@@ -569,7 +587,7 @@ namespace EndlessDungeonProject {
 		return monsterRect.IntersectsWith(RectangleF((float)screenRect.X, (float)screenRect.Y, (float)screenRect.Width, (float)screenRect.Height));
 	}
 
-	// Boss 血條：畫面下方中間，寬 500
+	/// @brief Boss 血條：畫面下方中間，寬 500
 	private: void DrawBossBar(Graphics^ graphics, Boss^ boss, int screenWidth, int screenHeight)
 	{
 		int barWidth = 500;
@@ -586,8 +604,9 @@ namespace EndlessDungeonProject {
 		delete labelFont;
 	}
 
-	// 在新房間放怪物：一般 / 障礙 / 陷阱房才有（起始房間、寶箱房、Boss 房沒有）
-	// 數量：第 1、2 區 2~4 隻、第 3、4 區 3~5 隻、第 5 區以後 3~6 隻；位置隨機挑地板上可以站的格子
+	/// @brief 在新房間放怪物：一般 / 障礙 / 陷阱房才有（起始房間、寶箱房、Boss 房沒有）
+	///
+	/// 數量：第 1、2 區 2~4 隻、第 3、4 區 3~5 隻、第 5 區以後 3~6 隻；位置隨機挑地板上可以站的格子
 	private: void SpawnMonsters(Room^ room)
 	{
 		if (room->IsBoss || room->RoomType == Room::TypeTreasure)
@@ -629,15 +648,16 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 在 Boss 房正中間放一隻 Boss（不加 MonsterCount → 不會封門）
+	/// @brief 在 Boss 房正中間放一隻 Boss（不加 MonsterCount → 不會封門）
 	private: void SpawnBoss(Room^ room)
 	{
 		Vector2d^ feet = gcnew Vector2d((float)(room->CenterTileX() * Room::TileSize + Room::TileSize / 2), (float)(room->CenterTileY() * Room::TileSize + Room::TileSize - 4));
 		Monsters->Add(gcnew Boss(room->ZoneLevel, feet, room, _random));
 	}
 
-	// 依照區域等級隨機選一種怪物：第 1 區 A/B/C、第 2 區 D/E/F、第 3 區 G/H/I、第 4 區 J/K/L、第 5 區 M/N/O
-	// 第 6 區以後：一樣是 M/N/O，再加強數值（比第 5 區多幾區就加強幾級）
+	/// @brief 依照區域等級隨機選一種怪物：第 1 區 A/B/C、第 2 區 D/E/F、第 3 區 G/H/I、第 4 區 J/K/L、第 5 區 M/N/O
+	///
+	/// 第 6 區以後：一樣是 M/N/O，再加強數值（比第 5 區多幾區就加強幾級）
 	private: Monster^ CreateMonster(int zoneLevel, Vector2d^ feet, Room^ room)
 	{
 		if (zoneLevel > 5)
@@ -707,9 +727,10 @@ namespace EndlessDungeonProject {
 		return gcnew MonsterO(feet, room, _random);
 	}
 
-	// 產生 room 和它所有鄰居周圍的房間（已經產生過的就跳過）
-	// 這樣玩家走到哪個房間，隔壁的隔壁都已經準備好了
-	// （產生房間會往 Rooms 加東西，所以不能在 for each (Room^ room in Rooms) 裡面呼叫）
+	/// @brief 產生 room 和它所有鄰居周圍的房間（已經產生過的就跳過）
+	///
+	/// 這樣玩家走到哪個房間，隔壁的隔壁都已經準備好了  
+	/// （產生房間會往 Rooms 加東西，所以不能在 for each (Room^ room in Rooms) 裡面呼叫）
 	private: void GenerateAroundRoom(Room^ room)
 	{
 		if (!room->NeighborsGenerated)
@@ -726,7 +747,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 建立一個新房間（還沒放到地圖上）：一般房 9、11、13、15（奇數，寬高各自隨機），Boss 房 BossRoomSize × BossRoomSize
+	/// @brief 建立一個新房間（還沒放到地圖上）：一般房 9、11、13、15（奇數，寬高各自隨機），Boss 房 BossRoomSize × BossRoomSize
 	private: Room^ CreateRandomRoom()
 	{
 		if (Rooms->Count % BossRoomInterval == 0)
@@ -740,8 +761,9 @@ namespace EndlessDungeonProject {
 		return gcnew Room(width, height);
 	}
 
-	// 把 newRoom 擺在 fromRoom 的 direction 方向，中間隔 roadLength 格（通道長度）
-	// 兩個房間的中心對齊同一條線，所以通道剛好接在兩邊牆的正中間
+	/// @brief 把 newRoom 擺在 fromRoom 的 direction 方向，中間隔 roadLength 格（通道長度）
+	///
+	/// 兩個房間的中心對齊同一條線，所以通道剛好接在兩邊牆的正中間
 	private: void PlaceRoomBeside(Room^ fromRoom, int direction, Room^ newRoom, int roadLength)
 	{
 		if (direction == 0)   // 上
@@ -766,7 +788,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// fromRoom 往 direction 方向接到 toRoom 的通道矩形（寬 5，兩端各伸進兩邊房間的牆 1 格）
+	/// @brief fromRoom 往 direction 方向接到 toRoom 的通道矩形（寬 5，兩端各伸進兩邊房間的牆 1 格）
 	private: Rectangle MakeRoadRect(Room^ fromRoom, int direction, Room^ toRoom)
 	{
 		if (direction == 0)   // 上：從 toRoom 的下牆到 fromRoom 的上牆
@@ -789,7 +811,7 @@ namespace EndlessDungeonProject {
 		return Rectangle(roadLeft, fromRoom->CenterTileY() - 2, fromRoom->Left - roadLeft + 1, 5);
 	}
 
-	// 矩形 area 有沒有碰到任何已存在的房間或通道（ignoredRoom 這個房間本身不檢查）
+	/// @brief 矩形 area 有沒有碰到任何已存在的房間或通道（ignoredRoom 這個房間本身不檢查）
 	private: bool OverlapsAnything(Rectangle area, Room^ ignoredRoom)
 	{
 		for each (Room^ room in Rooms)
@@ -806,8 +828,9 @@ namespace EndlessDungeonProject {
 		return false;
 	}
 
-	// 試著在 fromRoom 的 direction 方向放一個新房間；放不下回傳 nullptr
-	// （只是試放，還沒加進地圖）
+	/// @brief 試著在 fromRoom 的 direction 方向放一個新房間；放不下回傳 nullptr
+	///
+	/// （只是試放，還沒加進地圖）
 	private: Room^ TryPlaceNewRoom(Room^ fromRoom, int direction)
 	{
 		Room^ newRoom = CreateRandomRoom();
@@ -836,7 +859,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 真正把 newRoom（和通往它的通道）加進地圖，並記錄兩個房間互相連通
+	/// @brief 真正把 newRoom（和通往它的通道）加進地圖，並記錄兩個房間互相連通
 	private: void ConnectRooms(Room^ fromRoom, int direction, Room^ newRoom)
 	{
 		newRoom->EntryRoad = MakeRoadRect(fromRoom, direction, newRoom);
@@ -865,7 +888,7 @@ namespace EndlessDungeonProject {
 		newRoom->Neighbors[(direction + 2) % 4] = fromRoom;   // 反方向：上↔下、左↔右
 	}
 
-	// 展示模式用：和 ConnectRooms 一樣，只是不抽房間類型，改成固定的（才不會抽到沒有怪物的寶箱房）
+	/// @brief 展示模式用：和 ConnectRooms 一樣，只是不抽房間類型，改成固定的（才不會抽到沒有怪物的寶箱房）
 	private: void ConnectDemoRoom(Room^ fromRoom, int direction, Room^ newRoom)
 	{
 		newRoom->EntryRoad = MakeRoadRect(fromRoom, direction, newRoom);
@@ -904,7 +927,7 @@ namespace EndlessDungeonProject {
 		newRoom->Neighbors[(direction + 2) % 4] = fromRoom;
 	}
 
-	// 產生 room 周圍的房間：決定往哪些方向開通道、放新房間
+	/// @brief 產生 room 周圍的房間：決定往哪些方向開通道、放新房間
 	private: void GenerateNeighbors(Room^ room)
 	{
 		room->NeighborsGenerated = true;

@@ -3,38 +3,43 @@
 #include "PlayerUpdateData.h"   // Update 回傳「玩家這次要怎麼變」
 #include "Weapon.h"             // 寶箱裡的武器
 // =============================================================================
-// Room.h ── 房間（地圖上的一個「區塊」）
-// -----------------------------------------------------------------------------
-// 位置和大小都用「格子」當單位（1 格 = TileSize 像素）。
-// Left, Top, Width, Height 包含外圍一圈牆，所以真正能走的地板是裡面 (Width-2) × (Height-2)。
-// Width、Height 一定是奇數，這樣牆的正中間剛好有一格，通道就從那裡接出去。
-//
-// 方向一律用數字：0 上、1 右、2 下、3 左
-//
-// 房間類型（RoomType，新房間開出來時由 ChooseRoomType 決定；Boss 房和起始房間一定是一般房）：
-//   一般房 TypeNormal
-//   25% 障礙房 TypeObstacle：兩道和「進入方向」垂直的牆（ObstacleWalls），固定在房間中心 ±2 格，
-//                            各留一格缺口（一頭一尾錯開）；側門的 3 格地板剛好落在兩道牆中間，不會被擋
-//   陷阱房 TypeTrap（第 1 區 25%，每多一區 +10%，第 5 區以後固定 65%）：兩條和進入方向垂直的地刺（SpikeLines），位置隨機；
-//                            同一個房間的地刺一起升起、一起降下（每個房間有自己的計時）
-//   1/10 寶箱房 TypeTreasure：正中間一個寶箱，走上去打開：一半機率武器（等級 = 區域等級，最多 5 級），
-//                            1/4 血瓶（+2 HP）、1/4 魔力瓶（+10 SP）；開出什麼在決定類型時就抽好
-//
-// 這裡放「這個房間自己的事」：資料、類型、障礙牆、地刺、寶箱、地板判斷，以及把自己畫出來（Draw）。
-// 地刺和寶箱的一切都在 Update 裡處理：GameController 每次 Tick 把玩家腳底位置傳給每個房間的 Update，
-// 房間自己判斷玩家在不在裡面（IsPlayerInside），在的話算出玩家的 HP / SP 變化，用 PlayerUpdateData 回傳。
-// 「通往這個房間的通道」（EntryRoad）也算在這個房間裡，所以玩家任何時候都剛好在一個房間裡。
-//
-// 封門：房間裡還有怪物（MonsterCount > 0）時，從這個房間「往後」走的通道會封住，打光怪物才打開。
-//   地圖是一棵樹：每個房間只連著「上一個房間」（走進來的那條路）和「後面的房間」，
-//   所以進來的路永遠是開的（可以往回逃跑），往後的路要清完怪才能走（不能往前逃跑）。
-//   往後的通道記在「後面那個房間」的 EntryRoad 裡，所以由後面那個房間問上一個房間有沒有封住
-//   （IsEntryRoadOpen），封住時通道不能走，門口畫成牆。
-//
-// 圖片是所有房間共用的（static），在第一次用到 Room 時由靜態建構子載入一次。
-// 房間之間怎麼擺、怎麼連，交給 GameController。
-//
-// 繪圖：螢幕座標 = 格子座標 * TileSize + offset（offset = 世界座標 → 螢幕座標的位移向量）
+/**
+@file Room.h
+@brief 房間（地圖上的一個「區塊」）
+
+@verbatim
+位置和大小都用「格子」當單位（1 格 = TileSize 像素）。
+Left, Top, Width, Height 包含外圍一圈牆，所以真正能走的地板是裡面 (Width-2) × (Height-2)。
+Width、Height 一定是奇數，這樣牆的正中間剛好有一格，通道就從那裡接出去。
+
+方向一律用數字：0 上、1 右、2 下、3 左
+
+房間類型（RoomType，新房間開出來時由 ChooseRoomType 決定；Boss 房和起始房間一定是一般房）：
+  一般房 TypeNormal
+  25% 障礙房 TypeObstacle：兩道和「進入方向」垂直的牆（ObstacleWalls），固定在房間中心 ±2 格，
+                           各留一格缺口（一頭一尾錯開）；側門的 3 格地板剛好落在兩道牆中間，不會被擋
+  陷阱房 TypeTrap（第 1 區 25%，每多一區 +10%，第 5 區以後固定 65%）：兩條和進入方向垂直的地刺（SpikeLines），位置隨機；
+                           同一個房間的地刺一起升起、一起降下（每個房間有自己的計時）
+  1/10 寶箱房 TypeTreasure：正中間一個寶箱，走上去打開：一半機率武器（等級 = 區域等級，最多 5 級），
+                           1/4 血瓶（+2 HP）、1/4 魔力瓶（+10 SP）；開出什麼在決定類型時就抽好
+
+這裡放「這個房間自己的事」：資料、類型、障礙牆、地刺、寶箱、地板判斷，以及把自己畫出來（Draw）。
+地刺和寶箱的一切都在 Update 裡處理：GameController 每次 Tick 把玩家腳底位置傳給每個房間的 Update，
+房間自己判斷玩家在不在裡面（IsPlayerInside），在的話算出玩家的 HP / SP 變化，用 PlayerUpdateData 回傳。
+「通往這個房間的通道」（EntryRoad）也算在這個房間裡，所以玩家任何時候都剛好在一個房間裡。
+
+封門：房間裡還有怪物（MonsterCount > 0）時，從這個房間「往後」走的通道會封住，打光怪物才打開。
+  地圖是一棵樹：每個房間只連著「上一個房間」（走進來的那條路）和「後面的房間」，
+  所以進來的路永遠是開的（可以往回逃跑），往後的路要清完怪才能走（不能往前逃跑）。
+  往後的通道記在「後面那個房間」的 EntryRoad 裡，所以由後面那個房間問上一個房間有沒有封住
+  （IsEntryRoadOpen），封住時通道不能走，門口畫成牆。
+
+圖片是所有房間共用的（static），在第一次用到 Room 時由靜態建構子載入一次。
+房間之間怎麼擺、怎麼連，交給 GameController。
+
+繪圖：螢幕座標 = 格子座標 * TileSize + offset（offset = 世界座標 → 螢幕座標的位移向量）
+@endverbatim
+*/
 // =============================================================================
 
 namespace EndlessDungeonProject {
@@ -43,14 +48,17 @@ namespace EndlessDungeonProject {
 	using namespace System::Drawing;
 	using namespace System::Collections::Generic;
 
+	/// @brief 房間（地圖上的一個「區塊」）
+	///
+	/// 詳細說明見檔案 Room.h
 	public ref class Room
 	{
 	// ==================== public 變數 ====================
 	public:
-		static const int TileSize = 48;          // 一格幾像素（圖塊素材就是 48×48）
-		static const int ZoneVisualCount = 5;    // 有幾套區域圖（Lv.1~5，Lv.6 以上沿用 Lv.5）
+		static const int TileSize = 48;          ///< 一格幾像素（圖塊素材就是 48×48）
+		static const int ZoneVisualCount = 5;    ///< 有幾套區域圖（Lv.1~5，Lv.6 以上沿用 Lv.5）
 
-		// 房間類型
+		/// @brief 房間類型
 		static const int TypeNormal = 0;
 		static const int TypeObstacle = 1;
 		static const int TypeTrap = 2;
@@ -58,51 +66,51 @@ namespace EndlessDungeonProject {
 
 		// 寶箱獎勵
 
-		static const int RewardWeapon = 0;     // 寶箱開出武器
-		static const int RewardHpPotion = 1;   // 寶箱開出血瓶：+2 HP
-		static const int RewardSpPotion = 2;   // 寶箱開出魔力瓶：+10 SP
-		static const int RewardShowTicks = 90;   // 寶箱打開後，獎勵飄在上面顯示多久（Tick）
-		static const int SpikeCycleTicks = 166;  // 地刺一個循環幾次 Tick（Tick = 15ms，約 2.5 秒）
+		static const int RewardWeapon = 0;     ///< 寶箱開出武器
+		static const int RewardHpPotion = 1;   ///< 寶箱開出血瓶：+2 HP
+		static const int RewardSpPotion = 2;   ///< 寶箱開出魔力瓶：+10 SP
+		static const int RewardShowTicks = 90;   ///< 寶箱打開後，獎勵飄在上面顯示多久（Tick）
+		static const int SpikeCycleTicks = 166;  ///< 地刺一個循環幾次 Tick（Tick = 15ms，約 2.5 秒）
 
-		int Left, Top;              // 左上角（格子座標，含牆）
-		int Width, Height;          // 寬、高（格子數，含牆）
-		bool IsBoss;                // 是不是 Boss 房
-		bool NeighborsGenerated;    // 是否已經決定過「往外要開哪些通道、放哪些新房間」
-		array<Room^>^ Neighbors;    // 四個方向接到的房間：0 上、1 右、2 下、3 左；沒有就是 nullptr
-		int ZoneLevel;              // 區域等級（1 開始，可以一直往上）
-		bool HasEntryRoad;          // 有沒有「通往這個房間的通道」（起始房間沒有）
-		Rectangle EntryRoad;        // 從上一個房間通到這個房間的通道（格子座標，含兩側牆）
-		int EntryDirection;         // 從上一個房間走進來時的移動方向：0 上、1 右、2 下、3 左
-		bool IsPlayerInside;        // 玩家的腳底是不是在這個房間裡（地板或通往它的通道，每次 Update 更新）
-		bool Visited;               // 玩家來過沒（踩進地板或通往它的通道就算）：來過的房間才畫在小地圖上
+		int Left, Top;              ///< 左上角（格子座標，含牆）
+		int Width, Height;          ///< 寬、高（格子數，含牆）
+		bool IsBoss;                ///< 是不是 Boss 房
+		bool NeighborsGenerated;    ///< 是否已經決定過「往外要開哪些通道、放哪些新房間」
+		array<Room^>^ Neighbors;    ///< 四個方向接到的房間：0 上、1 右、2 下、3 左；沒有就是 nullptr
+		int ZoneLevel;              ///< 區域等級（1 開始，可以一直往上）
+		bool HasEntryRoad;          ///< 有沒有「通往這個房間的通道」（起始房間沒有）
+		Rectangle EntryRoad;        ///< 從上一個房間通到這個房間的通道（格子座標，含兩側牆）
+		int EntryDirection;         ///< 從上一個房間走進來時的移動方向：0 上、1 右、2 下、3 左
+		bool IsPlayerInside;        ///< 玩家的腳底是不是在這個房間裡（地板或通往它的通道，每次 Update 更新）
+		bool Visited;               ///< 玩家來過沒（踩進地板或通往它的通道就算）：來過的房間才畫在小地圖上
 
-		int RoomType;                     // 房間類型：TypeNormal / TypeObstacle / TypeTrap / TypeTreasure
-		List<Rectangle>^ ObstacleWalls;   // 障礙房：房間裡的牆（格子座標）
-		List<Rectangle>^ SpikeLines;      // 陷阱房：地刺（格子座標，每條是一整排）
-		bool HasChest;                    // 寶箱房：有沒有寶箱（寶箱在房間正中間那一格）
-		bool ChestOpened;                 // 寶箱是否已經打開
-		int ChestOpenTicks;               // 寶箱打開後經過幾次 Tick（播放開箱動畫、獎勵飄起來用）
-		int ChestReward;                  // 寶箱裡是什麼：RewardWeapon / RewardHpPotion / RewardSpPotion
-		String^ ChestWeaponName;          // 開出武器時，是哪一把（武器名稱，例如 "katana"）
-		Weapon^ ChestWeapon;              // 打開後產生的武器（畫「獎勵飄起來」用；沒打開前是 nullptr）
+		int RoomType;                     ///< 房間類型：TypeNormal / TypeObstacle / TypeTrap / TypeTreasure
+		List<Rectangle>^ ObstacleWalls;   ///< 障礙房：房間裡的牆（格子座標）
+		List<Rectangle>^ SpikeLines;      ///< 陷阱房：地刺（格子座標，每條是一整排）
+		bool HasChest;                    ///< 寶箱房：有沒有寶箱（寶箱在房間正中間那一格）
+		bool ChestOpened;                 ///< 寶箱是否已經打開
+		int ChestOpenTicks;               ///< 寶箱打開後經過幾次 Tick（播放開箱動畫、獎勵飄起來用）
+		int ChestReward;                  ///< 寶箱裡是什麼：RewardWeapon / RewardHpPotion / RewardSpPotion
+		String^ ChestWeaponName;          ///< 開出武器時，是哪一把（武器名稱，例如 "katana"）
+		Weapon^ ChestWeapon;              ///< 打開後產生的武器（畫「獎勵飄起來」用；沒打開前是 nullptr）
 
-		int MonsterCount;                 // 這個房間裡還活著幾隻怪物（GameController 生怪時 +1、怪物死掉時 -1）
+		int MonsterCount;                 ///< 這個房間裡還活著幾隻怪物（GameController 生怪時 +1、怪物死掉時 -1）
 
 	// ==================== private 變數 ====================
 	private:
 		// 所有房間共用的圖片（static：整個程式只有一份）
-		static array<TextureBrush^>^ _floorBrushes;   // 每個區域的地板（[區域等級]，[0] 不用）
-		static array<TextureBrush^>^ _wallBrushes;    // 每個區域的牆
-		static array<Bitmap^>^ _spikeFrames;          // 地刺動畫 4 張：0 平的 → 3 完全升起
-		static array<Bitmap^>^ _chestFrames;          // 寶箱開箱動畫 3 張：0 關著 → 2 打開
-		static Bitmap^ _hpPotionImage;                // 血瓶（紅）
-		static Bitmap^ _spPotionImage;                // 魔力瓶（藍）
-		static Font^ _rewardFont;                     // 獎勵文字（武器名稱、+2 HP）的字型
+		static array<TextureBrush^>^ _floorBrushes;   ///< 每個區域的地板（[區域等級]，[0] 不用）
+		static array<TextureBrush^>^ _wallBrushes;    ///< 每個區域的牆
+		static array<Bitmap^>^ _spikeFrames;          ///< 地刺動畫 4 張：0 平的 → 3 完全升起
+		static array<Bitmap^>^ _chestFrames;          ///< 寶箱開箱動畫 3 張：0 關著 → 2 打開
+		static Bitmap^ _hpPotionImage;                ///< 血瓶（紅）
+		static Bitmap^ _spPotionImage;                ///< 魔力瓶（藍）
+		static Font^ _rewardFont;                     ///< 獎勵文字（武器名稱、+2 HP）的字型
 
-		int _spikeCycleTick;   // 地刺循環現在走到第幾個 Tick：0 ~ SpikeCycleTicks-1
+		int _spikeCycleTick;   ///< 地刺循環現在走到第幾個 Tick：0 ~ SpikeCycleTicks-1
 
 	// ==================== 建構子 ====================
-	// 靜態建構子：第一次用到 Room 這個類別時自動執行一次，載入所有房間共用的圖片
+	/// @brief 靜態建構子：第一次用到 Room 這個類別時自動執行一次，載入所有房間共用的圖片
 	static Room()
 	{
 		// 每個區域的地板、牆壁圖，做成「會自動重複鋪滿」的 TextureBrush
@@ -167,14 +175,15 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== public 方法 ====================
-	// 世界座標（像素）→ 格子座標
-	// 用 Floor 是為了負數也正確往下取整：-10 像素應該是第 -1 格，不是第 0 格
+	/// @brief 世界座標（像素）→ 格子座標
+	///
+	/// 用 Floor 是為了負數也正確往下取整：-10 像素應該是第 -1 格，不是第 0 格
 	public: static int WorldToTile(float worldPixel)
 	{
 		return (int)Math::Floor(worldPixel / TileSize);
 	}
 
-	// 房間中心那一格（Width、Height 是奇數，所以剛好是正中間）
+	/// @brief 房間中心那一格（Width、Height 是奇數，所以剛好是正中間）
 	public: int CenterTileX()
 	{
 		return Left + Width / 2;
@@ -185,19 +194,19 @@ namespace EndlessDungeonProject {
 		return Top + Height / 2;
 	}
 
-	// 整個房間（含牆）的矩形，格子座標
+	/// @brief 整個房間（含牆）的矩形，格子座標
 	public: Rectangle WholeRect()
 	{
 		return Rectangle(Left, Top, Width, Height);
 	}
 
-	// 地板的矩形（去掉外圍一圈牆），格子座標
+	/// @brief 地板的矩形（去掉外圍一圈牆），格子座標
 	public: Rectangle FloorRect()
 	{
 		return Rectangle(Left + 1, Top + 1, Width - 2, Height - 2);
 	}
 
-	// 通道的地板：去掉兩側的牆，剩中間 3 格寬
+	/// @brief 通道的地板：去掉兩側的牆，剩中間 3 格寬
 	public: Rectangle EntryRoadFloorRect()
 	{
 		if (EntryRoad.Width == 5)   // 寬 5 → 直的通道（上下方向）
@@ -207,13 +216,13 @@ namespace EndlessDungeonProject {
 		return Rectangle(EntryRoad.X, EntryRoad.Y + 1, EntryRoad.Width, 3);   // 橫的通道（左右方向）
 	}
 
-	// 往後的通道有沒有封住：房間裡還有怪物就封住
+	/// @brief 往後的通道有沒有封住：房間裡還有怪物就封住
 	public: bool IsSealed()
 	{
 		return MonsterCount > 0;
 	}
 
-	// 上一個房間（通往這個房間的通道從那裡接過來）；起始房間沒有，回傳 nullptr
+	/// @brief 上一個房間（通往這個房間的通道從那裡接過來）；起始房間沒有，回傳 nullptr
 	public: Room^ PreviousRoom()
 	{
 		if (!HasEntryRoad)
@@ -223,14 +232,14 @@ namespace EndlessDungeonProject {
 		return Neighbors[(EntryDirection + 2) % 4];   // 走進來的方向的反方向
 	}
 
-	// 通往這個房間的通道能不能走：上一個房間還有怪物（封住了）就不能走
+	/// @brief 通往這個房間的通道能不能走：上一個房間還有怪物（封住了）就不能走
 	public: bool IsEntryRoadOpen()
 	{
 		Room^ previousRoom = PreviousRoom();
 		return previousRoom == nullptr || !previousRoom->IsSealed();
 	}
 
-	// 格子 (tileX, tileY) 能不能站：房間地板（扣掉障礙牆）或通往這個房間的通道地板（通道封住時不算）
+	/// @brief 格子 (tileX, tileY) 能不能站：房間地板（扣掉障礙牆）或通往這個房間的通道地板（通道封住時不算）
 	public: bool IsWalkableTile(int tileX, int tileY)
 	{
 		if (FloorRect().Contains(tileX, tileY))
@@ -251,9 +260,10 @@ namespace EndlessDungeonProject {
 		return false;
 	}
 
-	// 世界座標 worldPosition 這一點能不能站（玩家移動時用）
-	// 除了自己，還要問四個鄰居：從這個房間走出去的通道，記在「通道通往的那個房間」的 EntryRoad 裡；
-	// 玩家剛要踏進那條通道時，GameController::CurrentRoom 還是這個房間（踏進去之後才換成那個房間）
+	/// @brief 世界座標 worldPosition 這一點能不能站（玩家移動時用）
+	///
+	/// 除了自己，還要問四個鄰居：從這個房間走出去的通道，記在「通道通往的那個房間」的 EntryRoad 裡；  
+	/// 玩家剛要踏進那條通道時，GameController::CurrentRoom 還是這個房間（踏進去之後才換成那個房間）
 	public: bool IsWalkableAt(Vector2d^ worldPosition)
 	{
 		int tileX = WorldToTile(worldPosition->X);
@@ -272,9 +282,10 @@ namespace EndlessDungeonProject {
 		return false;
 	}
 
-	// 每次 Tick 呼叫：推進地刺循環和寶箱動畫，再看玩家腳底踩到什麼
-	// playerFeet = 玩家腳底的世界座標；順便更新 IsPlayerInside
-	// 回傳玩家這次的變化量（玩家不在這個房間、或沒踩到東西 → 全部是 0）
+	/// @brief 每次 Tick 呼叫：推進地刺循環和寶箱動畫，再看玩家腳底踩到什麼
+	///
+	/// playerFeet = 玩家腳底的世界座標；順便更新 IsPlayerInside  
+	/// 回傳玩家這次的變化量（玩家不在這個房間、或沒踩到東西 → 全部是 0）
 	public: PlayerUpdateData^ Update(Vector2d^ playerFeet)
 	{
 		PlayerUpdateData^ result = gcnew PlayerUpdateData();
@@ -331,10 +342,11 @@ namespace EndlessDungeonProject {
 		return result;
 	}
 
-	// 把自己畫出來：牆 → 地板 → 房間裡的東西（障礙牆、地刺、寶箱）
-	// screenRect = 視窗範圍（不在畫面內就不畫）
-	// 注意：通道地板要蓋掉「上一個房間」牆上的門格，所以上一個房間要先畫；
-	//       GameController 的 Rooms 一定是先加上一個房間、才加新房間，照順序畫就對了
+	/// @brief 把自己畫出來：牆 → 地板 → 房間裡的東西（障礙牆、地刺、寶箱）
+	///
+	/// screenRect = 視窗範圍（不在畫面內就不畫）  
+	/// 注意：通道地板要蓋掉「上一個房間」牆上的門格，所以上一個房間要先畫；  
+	/// GameController 的 Rooms 一定是先加上一個房間、才加新房間，照順序畫就對了
 	public: void Draw(Graphics^ graphics, Vector2d^ offset, Rectangle screenRect)
 	{
 		bool roomOnScreen = TileRectToScreen(WholeRect(), offset).IntersectsWith(screenRect);
@@ -402,9 +414,10 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 決定房間類型：25% 障礙房、陷阱房（第 1 區 25%，每多一區 +10%，第 5 區以後 65%）、10% 寶箱房、其他一般房
-	// （第 5 區以後 25 + 65 + 10 = 100%，就沒有一般房了；Boss 房一定是一般房）
-	// 要在 EntryDirection 設好之後才呼叫（牆和地刺的方向看進入方向）
+	/// @brief 決定房間類型：25％ 障礙房、陷阱房（第 1 區 25％，每多一區 +10％，第 5 區以後 65％）、10％ 寶箱房、其他一般房
+	///
+	/// （第 5 區以後 25 + 65 + 10 = 100％，就沒有一般房了；Boss 房一定是一般房）  
+	/// 要在 EntryDirection 設好之後才呼叫（牆和地刺的方向看進入方向）
 	public: void ChooseRoomType(Random^ random)
 	{
 		if (IsBoss)
@@ -437,8 +450,9 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 展示模式用：直接指定房間類型（只支援障礙房、陷阱房，其他類型維持一般房）
-	// 和 ChooseRoomType 一樣，要在 EntryDirection 設好之後才呼叫
+	/// @brief 展示模式用：直接指定房間類型（只支援障礙房、陷阱房，其他類型維持一般房）
+	///
+	/// 和 ChooseRoomType 一樣，要在 EntryDirection 設好之後才呼叫
 	public: void SetDemoRoomType(int roomType, Random^ random)
 	{
 		if (roomType == TypeObstacle)
@@ -451,8 +465,9 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 在房間正中間放一個裝武器的寶箱，裡面是哪一把武器現在就抽好（從 weaponTier 等級的武器隨機挑）
-	// 寶箱房決定類型時呼叫；Boss 被打倒時 GameController 也會呼叫（Boss 房出現寶箱）
+	/// @brief 在房間正中間放一個裝武器的寶箱，裡面是哪一把武器現在就抽好（從 weaponTier 等級的武器隨機挑）
+	///
+	/// 寶箱房決定類型時呼叫；Boss 被打倒時 GameController 也會呼叫（Boss 房出現寶箱）
 	public: void PlaceChest(Random^ random, int weaponTier)
 	{
 		HasChest = true;
@@ -464,8 +479,9 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== private 方法 ====================
-	// 地刺目前是第幾張圖（依照 _spikeCycleTick）：
-	//   平的 90 Tick → 升起中 → 完全升起 60 Tick（這時候踩到才扣血）→ 降下中
+	/// @brief 地刺目前是第幾張圖（依照 _spikeCycleTick）：
+	///
+	/// 平的 90 Tick → 升起中 → 完全升起 60 Tick（這時候踩到才扣血）→ 降下中
 	private: int SpikeFrameIndex()
 	{
 		if (_spikeCycleTick < 90)
@@ -491,7 +507,7 @@ namespace EndlessDungeonProject {
 		return 1;
 	}
 
-	// 格子 (tileX, tileY) 上有沒有地刺（不管有沒有升起）
+	/// @brief 格子 (tileX, tileY) 上有沒有地刺（不管有沒有升起）
 	private: bool HasSpikeAt(int tileX, int tileY)
 	{
 		for each (Rectangle spikeRect in SpikeLines)
@@ -504,7 +520,7 @@ namespace EndlessDungeonProject {
 		return false;
 	}
 
-	// 寶箱目前是第幾張圖：關著是 0；打開後每 6 Tick 換一張 0 → 1 → 2，停在 2
+	/// @brief 寶箱目前是第幾張圖：關著是 0；打開後每 6 Tick 換一張 0 → 1 → 2，停在 2
 	private: int ChestFrameIndex()
 	{
 		if (!ChestOpened)
@@ -519,22 +535,23 @@ namespace EndlessDungeonProject {
 		return frameIndex;
 	}
 
-	// 獎勵要不要顯示：箱子完全打開後（12 Tick）開始，RewardShowTicks 之後消失
+	/// @brief 獎勵要不要顯示：箱子完全打開後（12 Tick）開始，RewardShowTicks 之後消失
 	private: bool IsShowingReward()
 	{
 		return ChestOpened && ChestOpenTicks >= 12 && ChestOpenTicks < RewardShowTicks;
 	}
 
-	// 獎勵往上飄了幾像素
+	/// @brief 獎勵往上飄了幾像素
 	private: int RewardRisePixels()
 	{
 		return ChestOpenTicks - 12;
 	}
 
-	// 把兩張 48×48 的圖拼成 96×96 的棋盤：
-	//   first  second
-	//   second first
-	// TextureBrush 重複鋪這張圖，地板就會兩種圖交錯
+	/// @brief 把兩張 48×48 的圖拼成 96×96 的棋盤：
+	///
+	/// first  second  
+	/// second first  
+	/// TextureBrush 重複鋪這張圖，地板就會兩種圖交錯
 	private: static Bitmap^ MakeCheckerboard(Bitmap^ first, Bitmap^ second)
 	{
 		Bitmap^ board = gcnew Bitmap(TileSize * 2, TileSize * 2);
@@ -547,7 +564,7 @@ namespace EndlessDungeonProject {
 		return board;
 	}
 
-	// 區域等級 → 用第幾套圖（Lv.6 以上都用 Lv.5 的圖）
+	/// @brief 區域等級 → 用第幾套圖（Lv.6 以上都用 Lv.5 的圖）
 	private: static int ZoneVisualIndex(int zoneLevel)
 	{
 		if (zoneLevel > ZoneVisualCount)
@@ -557,7 +574,7 @@ namespace EndlessDungeonProject {
 		return zoneLevel;
 	}
 
-	// 格子座標的矩形 → 螢幕像素的矩形：先換成世界座標（像素），再加上 offset
+	/// @brief 格子座標的矩形 → 螢幕像素的矩形：先換成世界座標（像素），再加上 offset
 	private: static Rectangle TileRectToScreen(Rectangle tileRect, Vector2d^ offset)
 	{
 		Vector2d^ worldPosition = gcnew Vector2d((float)(tileRect.X * TileSize), (float)(tileRect.Y * TileSize));   // 左上角的世界座標
@@ -565,7 +582,7 @@ namespace EndlessDungeonProject {
 		return Rectangle((int)screenPosition->X, (int)screenPosition->Y, tileRect.Width * TileSize, tileRect.Height * TileSize);
 	}
 
-	// 把 image 一格一格鋪滿格子矩形 tileRect
+	/// @brief 把 image 一格一格鋪滿格子矩形 tileRect
 	private: static void DrawImageOnEachTile(Graphics^ graphics, Bitmap^ image, Rectangle tileRect, Vector2d^ offset)
 	{
 		for (int tileX = tileRect.X; tileX < tileRect.X + tileRect.Width; tileX++)
@@ -577,7 +594,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 畫正中間的寶箱；打開後播放開箱動畫，獎勵從寶箱上方飄起來
+	/// @brief 畫正中間的寶箱；打開後播放開箱動畫，獎勵從寶箱上方飄起來
 	private: void DrawChest(Graphics^ graphics, Vector2d^ offset)
 	{
 		Rectangle chestScreenRect = TileRectToScreen(Rectangle(CenterTileX(), CenterTileY(), 1, 1), offset);
@@ -608,9 +625,10 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 障礙房：兩道和進入方向垂直的牆，固定在房間中心 ±2 格
-	// 每道牆鋪滿整個地板寬度，只留一格缺口；兩道牆的缺口一個在頭、一個在尾，玩家要繞 S 形
-	// 側門的地板是中心 ±1 格，剛好在兩道牆之間，所以門不會被擋住
+	/// @brief 障礙房：兩道和進入方向垂直的牆，固定在房間中心 ±2 格
+	///
+	/// 每道牆鋪滿整個地板寬度，只留一格缺口；兩道牆的缺口一個在頭、一個在尾，玩家要繞 S 形  
+	/// 側門的地板是中心 ±1 格，剛好在兩道牆之間，所以門不會被擋住
 	private: void CreateObstacleWalls()
 	{
 		RoomType = TypeObstacle;
@@ -626,8 +644,9 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 陷阱房：兩條和進入方向垂直、橫跨整個地板的地刺，位置隨機
-	// 不放在緊貼牆的那一排（門口要有地方站），兩條之間至少隔一排
+	/// @brief 陷阱房：兩條和進入方向垂直、橫跨整個地板的地刺，位置隨機
+	///
+	/// 不放在緊貼牆的那一排（門口要有地方站），兩條之間至少隔一排
 	private: void CreateSpikeLines(Random^ random)
 	{
 		RoomType = TypeTrap;

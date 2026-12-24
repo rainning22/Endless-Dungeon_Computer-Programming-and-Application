@@ -1,10 +1,15 @@
 ﻿#pragma once
 #include "Player.h"   // 背包裡的武器、帶在身上的武器都在 Player 裡
 // =============================================================================
-// BackpackForm.h ── 背包（遊戲中按右上角「背包」打開）
-// -----------------------------------------------------------------------------
-// 列出玩家擁有的所有武器，勾選最多兩把帶在身上；按「確定」才會套用，「取消」不改。
-// 遊戲中按滑鼠左鍵攻擊、按 Tab 在這兩把之間切換。
+/**
+@file BackpackForm.h
+@brief 背包（遊戲中按右上角「背包」打開）
+
+@verbatim
+列出玩家擁有的所有武器，勾選最多兩把帶在身上；按「確定」才會套用，「取消」不改。
+遊戲中按滑鼠左鍵攻擊、按 Tab 在這兩把之間切換。
+@endverbatim
+*/
 // =============================================================================
 
 namespace EndlessDungeonProject {
@@ -16,17 +21,17 @@ namespace EndlessDungeonProject {
 	using namespace System::Data;
 	using namespace System::Drawing;
 
-	/// <summary>
-	/// BackpackForm：背包（選要帶在身上的武器）
-	/// </summary>
+	/// @brief 背包（遊戲中按右上角「背包」打開）
+	///
+	/// 詳細說明見檔案 BackpackForm.h
 	public ref class BackpackForm : public System::Windows::Forms::Form
 	{
 	// ==================== 設計工具產生的變數 ====================
-	private: System::Windows::Forms::Label^ labelTitle;                  // 標題「背包」
-	private: System::Windows::Forms::Label^ labelHint;                   // 說明文字
-	private: System::Windows::Forms::CheckedListBox^ checkedListWeapons; // 武器列表（可勾選）
-	private: System::Windows::Forms::Button^ buttonOk;                   // 確定
-	private: System::Windows::Forms::Button^ buttonCancel;               // 取消
+	private: System::Windows::Forms::Label^ labelTitle;                  ///< 標題「背包」
+	private: System::Windows::Forms::Label^ labelHint;                   ///< 說明文字
+	private: System::Windows::Forms::CheckedListBox^ checkedListWeapons; ///< 武器列表（可勾選）
+	private: System::Windows::Forms::Button^ buttonOk;                   ///< 確定
+	private: System::Windows::Forms::Button^ buttonCancel;               ///< 取消
 	private: System::ComponentModel::IContainer^ components;
 
 	// ==================== 設計工具產生的 InitializeComponent ====================
@@ -129,11 +134,11 @@ namespace EndlessDungeonProject {
 
 	// ==================== private 變數 ====================
 	private:
-		Player^ _player;   // 要設定武器的玩家
+		Player^ _player;   ///< 要設定武器的玩家
 
 	// ==================== 建構子 / 解構子 ====================
 	public:
-		// player = 遊戲中的玩家（GameController::MainPlayer）
+		/// @brief player = 遊戲中的玩家（GameController::MainPlayer）
 		BackpackForm(Player^ player)
 		{
 			InitializeComponent();
@@ -162,8 +167,9 @@ namespace EndlessDungeonProject {
 		}
 
 	// ==================== 設計工具產生的方法（事件處理） ====================
-	// 勾選之前會先觸發這裡：已經勾了兩把，就不讓再勾第三把
-	// （ItemCheck 發生在勾選「生效之前」，所以 CheckedItems 還不包含這次要勾的那一把）
+	/// @brief 勾選之前會先觸發這裡：已經勾了兩把，就不讓再勾第三把
+	///
+	/// （ItemCheck 發生在勾選「生效之前」，所以 CheckedItems 還不包含這次要勾的那一把）
 	private: System::Void checkedListWeapons_ItemCheck(System::Object^ sender, System::Windows::Forms::ItemCheckEventArgs^ e) {
 		if (e->NewValue == CheckState::Checked && checkedListWeapons->CheckedItems->Count >= 2)
 		{
@@ -171,7 +177,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 確定：把勾選的武器（最多兩把）帶在身上，關閉背包
+	/// @brief 確定：把勾選的武器（最多兩把）帶在身上，關閉背包
 	private: System::Void buttonOk_Click(System::Object^ sender, System::EventArgs^ e) {
 		Weapon^ first = nullptr;
 		Weapon^ second = nullptr;
@@ -192,7 +198,7 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== private 方法 ====================
-	// 列表上一行的文字：「生鏽的劍　Lv.1　近戰　攻擊 3　冷卻 0.45 秒」（法杖多顯示耗 SP）
+	/// @brief 列表上一行的文字：「生鏽的劍　Lv.1　近戰　攻擊 3　冷卻 0.45 秒」（法杖多顯示耗 SP）
 	private: String^ WeaponText(Weapon^ weapon)
 	{
 		double cooldownSeconds = weapon->CooldownTicks * 0.015;   // 1 Tick = 15ms

@@ -2,20 +2,25 @@
 #include "Vector2d.h"   // 子彈的位置、方向
 #include "Bullet.h"     // 遠程武器、法杖射出的子彈
 // =============================================================================
-// Weapon.h ── 武器
-// -----------------------------------------------------------------------------
-// 建構子只要給名稱（圖片檔名去掉 weapon_，例如 "rusty_sword"），
-// 等級、攻擊力、耗 SP、冷卻時間、類型會依照名稱自動設定（SetStatsByName）。
-//
-// 三種類型：
-//   近戰 TypeMelee ：攻擊時在玩家手上揮一圈（之後做怪物時，揮到的怪物受傷）
-//   遠程 TypeRanged：射出子彈（弓 → 箭、飛斧 → 旋轉的斧頭），不耗 SP
-//   法術 TypeMagic ：射出魔法球，耗 SP
-//
-// 武器自己記錄冷卻和攻擊動畫的進度（RemainingCooldown、AttackTicks），
-// 所以兩把武器切換時，各自的冷卻不會互相影響。
-//
-// 角度一律用「度」：0 = 右、90 = 下、180 = 左、-90 = 上（螢幕的 y 軸往下）
+/**
+@file Weapon.h
+@brief 武器
+
+@verbatim
+建構子只要給名稱（圖片檔名去掉 weapon_，例如 "rusty_sword"），
+等級、攻擊力、耗 SP、冷卻時間、類型會依照名稱自動設定（SetStatsByName）。
+
+三種類型：
+  近戰 TypeMelee ：攻擊時在玩家手上揮一圈（之後做怪物時，揮到的怪物受傷）
+  遠程 TypeRanged：射出子彈（弓 → 箭、飛斧 → 旋轉的斧頭），不耗 SP
+  法術 TypeMagic ：射出魔法球，耗 SP
+
+武器自己記錄冷卻和攻擊動畫的進度（RemainingCooldown、AttackTicks），
+所以兩把武器切換時，各自的冷卻不會互相影響。
+
+角度一律用「度」：0 = 右、90 = 下、180 = 左、-90 = 上（螢幕的 y 軸往下）
+@endverbatim
+*/
 // =============================================================================
 
 namespace EndlessDungeonProject {
@@ -23,44 +28,47 @@ namespace EndlessDungeonProject {
 	using namespace System;
 	using namespace System::Drawing;
 
+	/// @brief 武器
+	///
+	/// 詳細說明見檔案 Weapon.h
 	public ref class Weapon
 	{
 	// ==================== public 變數 ====================
 	public:
-		static const int TypeMelee = 0;    // 近戰
-		static const int TypeRanged = 1;   // 遠程
-		static const int TypeMagic = 2;    // 法術
+		static const int TypeMelee = 0;    ///< 近戰
+		static const int TypeRanged = 1;   ///< 遠程
+		static const int TypeMagic = 2;    ///< 法術
 
-		static const int ImageScale = 3;             // 圖片放大倍數（和角色一樣）
-		static const int AttackAnimationTicks = 12;  // 攻擊動畫播多久（Tick）
-		static const int GripPixels = 4;             // 握把：圖片最下面往上幾個像素是手握的地方
+		static const int ImageScale = 3;             ///< 圖片放大倍數（和角色一樣）
+		static const int AttackAnimationTicks = 12;  ///< 攻擊動畫播多久（Tick）
+		static const int GripPixels = 4;             ///< 握把：圖片最下面往上幾個像素是手握的地方
 
-		String^ Name;          // 名稱（圖片檔名，例如 "rusty_sword"）
-		String^ DisplayName;   // 顯示用的中文名稱
-		int Tier;              // 武器等級 1~5
-		int Attack;            // 攻擊力
-		int SpCost;            // 每次攻擊耗多少 SP（只有法杖不是 0）
-		int CooldownTicks;     // 兩次攻擊之間最少隔幾次 Tick
-		int WeaponType;        // TypeMelee / TypeRanged / TypeMagic
-		Bitmap^ Image;         // 武器圖片
+		String^ Name;          ///< 名稱（圖片檔名，例如 "rusty_sword"）
+		String^ DisplayName;   ///< 顯示用的中文名稱
+		int Tier;              ///< 武器等級 1~5
+		int Attack;            ///< 攻擊力
+		int SpCost;            ///< 每次攻擊耗多少 SP（只有法杖不是 0）
+		int CooldownTicks;     ///< 兩次攻擊之間最少隔幾次 Tick
+		int WeaponType;        ///< TypeMelee / TypeRanged / TypeMagic
+		Bitmap^ Image;         ///< 武器圖片
 
-		int RemainingCooldown; // 還要等幾次 Tick 才能再攻擊（0 = 可以攻擊）
-		int AttackTicks;       // 攻擊動畫還剩幾次 Tick（0 = 沒在攻擊）
-		float AttackAngle;     // 這次攻擊的方向（度）
+		int RemainingCooldown; ///< 還要等幾次 Tick 才能再攻擊（0 = 可以攻擊）
+		int AttackTicks;       ///< 攻擊動畫還剩幾次 Tick（0 = 沒在攻擊）
+		float AttackAngle;     ///< 這次攻擊的方向（度）
 
 	// ==================== private 變數 ====================
 	private:
-		bool _imagePointsRight;          // 圖片是不是朝右（弓是朝右，其他武器是刀尖朝上）
-		static Bitmap^ _arrowImage;      // 箭的圖片（所有弓共用）
+		bool _imagePointsRight;          ///< 圖片是不是朝右（弓是朝右，其他武器是刀尖朝上）
+		static Bitmap^ _arrowImage;      ///< 箭的圖片（所有弓共用）
 
 	// ==================== 建構子 ====================
-	// 靜態建構子：第一次用到 Weapon 時執行一次，載入共用的箭圖片
+	/// @brief 靜態建構子：第一次用到 Weapon 時執行一次，載入共用的箭圖片
 	static Weapon()
 	{
 		_arrowImage = gcnew Bitmap("Assets\\sprites\\weapon_arrow.png");
 	}
 
-	// name = 武器名稱，例如 gcnew Weapon("rusty_sword")
+	/// @brief name = 武器名稱，例如 gcnew Weapon("rusty_sword")
 	public: Weapon(String^ name)
 	{
 		Name = name;
@@ -74,7 +82,7 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== public 方法 ====================
-	// 某個等級有哪些武器（寶箱從這裡隨機挑一把）
+	/// @brief 某個等級有哪些武器（寶箱從這裡隨機挑一把）
 	public: static array<String^>^ NamesOfTier(int tier)
 	{
 		if (tier == 1)
@@ -96,7 +104,7 @@ namespace EndlessDungeonProject {
 		return gcnew array<String^> { "golden_sword", "lavish_sword", "anime_sword", "big_hammer", "red_magic_staff" };
 	}
 
-	// 類型的中文名稱（背包顯示用）
+	/// @brief 類型的中文名稱（背包顯示用）
 	public: String^ TypeText()
 	{
 		if (WeaponType == TypeRanged)
@@ -110,14 +118,15 @@ namespace EndlessDungeonProject {
 		return L"近戰";
 	}
 
-	// 冷卻好了沒
+	/// @brief 冷卻好了沒
 	public: bool IsReady()
 	{
 		return RemainingCooldown == 0;
 	}
 
-	// 開始一次攻擊：開始冷卻、開始播攻擊動畫
-	// angle = 攻擊方向（度）
+	/// @brief 開始一次攻擊：開始冷卻、開始播攻擊動畫
+	///
+	/// angle = 攻擊方向（度）
 	public: void StartAttack(float angle)
 	{
 		RemainingCooldown = CooldownTicks;
@@ -125,7 +134,7 @@ namespace EndlessDungeonProject {
 		AttackAngle = angle;
 	}
 
-	// 每次 Tick：冷卻和攻擊動畫倒數
+	/// @brief 每次 Tick：冷卻和攻擊動畫倒數
 	public: void Update()
 	{
 		if (RemainingCooldown > 0)
@@ -138,8 +147,9 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 產生這次攻擊射出的子彈；近戰武器沒有子彈，回傳 nullptr
-	// startPosition = 子彈出發的世界座標（玩家的手）、angle = 攻擊方向（度）
+	/// @brief 產生這次攻擊射出的子彈；近戰武器沒有子彈，回傳 nullptr
+	///
+	/// startPosition = 子彈出發的世界座標（玩家的手）、angle = 攻擊方向（度）
 	public: Bullet^ CreateBullet(Vector2d^ startPosition, float angle)
 	{
 		if (WeaponType == TypeMelee)
@@ -173,7 +183,7 @@ namespace EndlessDungeonProject {
 		return gcnew Bullet(start, direction * 12.0f, 40, Attack, _arrowImage, 0.0f);
 	}
 
-	// 畫在玩家手上：handX / handY = 手的螢幕座標、aimAngle = 手指向滑鼠的角度（度）
+	/// @brief 畫在玩家手上：handX / handY = 手的螢幕座標、aimAngle = 手指向滑鼠的角度（度）
 	public: void Draw(Graphics^ graphics, float handX, float handY, float aimAngle)
 	{
 		float angle = DrawAngle(aimAngle);
@@ -199,7 +209,7 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== private 方法 ====================
-	// 現在武器要指向幾度
+	/// @brief 現在武器要指向幾度
 	private: float DrawAngle(float aimAngle)
 	{
 		// 近戰攻擊中：從攻擊方向的 -70 度揮到 +70 度（揮一刀）
@@ -225,7 +235,7 @@ namespace EndlessDungeonProject {
 		return aimAngle;
 	}
 
-	// 設定一把武器的數值
+	/// @brief 設定一把武器的數值
 	private: void SetStats(String^ displayName, int tier, int attack, int spCost, int cooldownTicks, int weaponType)
 	{
 		DisplayName = displayName;
@@ -236,8 +246,9 @@ namespace EndlessDungeonProject {
 		WeaponType = weaponType;
 	}
 
-	// 依照名稱設定數值：SetStats(中文名稱, 等級, 攻擊力, 耗 SP, 冷卻 Tick, 類型)
-	// 同一級裡冷卻越久，每秒傷害越高；遠程是同級標準武器每秒傷害的 2/3；法術是同級標準武器攻擊力的 5 倍
+	/// @brief 依照名稱設定數值：SetStats(中文名稱, 等級, 攻擊力, 耗 SP, 冷卻 Tick, 類型)
+	///
+	/// 同一級裡冷卻越久，每秒傷害越高；遠程是同級標準武器每秒傷害的 2/3；法術是同級標準武器攻擊力的 5 倍
 	private: void SetStatsByName(String^ name)
 	{
 		// ---------- 1 級 ----------

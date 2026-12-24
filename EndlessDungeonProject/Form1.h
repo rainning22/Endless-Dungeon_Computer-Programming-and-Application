@@ -11,9 +11,7 @@ namespace CppCLRWinFormsProject {
 	using namespace System::Data;
 	using namespace System::Drawing;
 
-	/// <summary>
-	/// Summary for Form1
-	/// </summary>
+	/// @brief 開始畫面（主選單）
 	public ref class Form1 : public System::Windows::Forms::Form
 	{
 	public:
@@ -37,10 +35,10 @@ namespace CppCLRWinFormsProject {
 			}
 		}
 	private: System::Windows::Forms::Timer^ timer1;
-	private: System::Windows::Forms::Label^ labelTitle; // 遊戲名稱 label
-	private: System::Windows::Forms::Button^ buttonStart; // 開始遊戲按鈕
-	private: System::Windows::Forms::Button^ buttonUpgrade; // 升級按鈕
-	private: System::Windows::Forms::Button^ buttonDemo; // 右下角：展示按鈕（固定 10 間房間、全武器全技能、不存檔）
+	private: System::Windows::Forms::Label^ labelTitle; ///< 遊戲名稱 label
+	private: System::Windows::Forms::Button^ buttonStart; ///< 開始遊戲按鈕
+	private: System::Windows::Forms::Button^ buttonUpgrade; ///< 升級按鈕
+	private: System::Windows::Forms::Button^ buttonDemo; ///< 右下角：展示按鈕（固定 10 間房間、全武器全技能、不存檔）
 
 	protected:
 	private: System::ComponentModel::IContainer^ components;
@@ -152,7 +150,7 @@ namespace CppCLRWinFormsProject {
 		delete bg; // 釋放筆刷
 	}
 
-	// 開始遊戲：隱藏開始介面 → 打開遊戲表單 → 遊戲表單關閉後再顯示開始介面
+	/// @brief 開始遊戲：隱藏開始介面 → 打開遊戲表單 → 遊戲表單關閉後再顯示開始介面
 	private: System::Void buttonStart_Click(System::Object^ sender, System::EventArgs^ e) {
 		EndlessDungeonProject::GameForm^ game = gcnew EndlessDungeonProject::GameForm();
 		this->Hide(); // 隱藏主表單
@@ -161,7 +159,7 @@ namespace CppCLRWinFormsProject {
 		this->Show(); // 顯示主表單
 	}
 
-	// 升級：和開始遊戲一樣，隱藏開始介面 → 打開升級表單 → 關閉後再顯示開始介面
+	/// @brief 升級：和開始遊戲一樣，隱藏開始介面 → 打開升級表單 → 關閉後再顯示開始介面
 	private: System::Void buttonUpgrade_Click(System::Object^ sender, System::EventArgs^ e) {
 		EndlessDungeonProject::UpgradeForm^ upgrade = gcnew EndlessDungeonProject::UpgradeForm();
 		this->Hide();
@@ -170,7 +168,7 @@ namespace CppCLRWinFormsProject {
 		this->Show();
 	}
 
-	// 展示：和開始遊戲一樣，只是在打開前先切成展示模式（固定 10 間房間、全武器全技能、不存檔）
+	/// @brief 展示：和開始遊戲一樣，只是在打開前先切成展示模式（固定 10 間房間、全武器全技能、不存檔）
 	private: System::Void buttonDemo_Click(System::Object^ sender, System::EventArgs^ e) {
 		EndlessDungeonProject::GameForm^ game = gcnew EndlessDungeonProject::GameForm();
 		game->StartDemoMode();

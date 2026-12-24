@@ -1,0 +1,21 @@
+# Doxygen 設定檔：在這個資料夾執行 doxygen Doxyfile，網頁會產生在 docs\index.html
+PROJECT_NAME           = "Endless Dungeon"
+PROJECT_BRIEF          = "無盡地牢 — C++/CLI WinForms game"
+INPUT                  = mainpage.md EndlessDungeonProject
+FILE_PATTERNS          = *.h
+EXCLUDE                = EndlessDungeonProject/pch.h EndlessDungeonProject/Resource.h
+USE_MDFILE_AS_MAINPAGE = mainpage.md
+OUTPUT_DIRECTORY       = .
+HTML_OUTPUT            = docs
+GENERATE_LATEX         = NO
+FULL_PATH_NAMES        = NO
+CPP_CLI_SUPPORT        = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+SORT_MEMBER_DOCS       = NO
+SOURCE_BROWSER         = YES
+GENERATE_TREEVIEW      = YES
+WARN_IF_UNDOCUMENTED   = NO
+QUIET                  = YES
+HTML_EXTRA_STYLESHEET  = doxygen_extra.css

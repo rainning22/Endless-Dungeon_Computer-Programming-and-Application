@@ -1,28 +1,33 @@
 ﻿#pragma once
 #include "Vector2d.h"   // 位置、方向
 // =============================================================================
-// Skill.h ── 技能
-// -----------------------------------------------------------------------------
-// 每次升級，從 3 個隨機技能裡選 1 個（Player::RollSkillChoices、Player::LearnSkill）。
-//
-// 技能分兩種：
-//   主動技能（IsActive = true）：學了之後放進 Player::ActiveSkills，按滑鼠右鍵施放、滾輪切換。
-//                                施放要花 SP，施放後要冷卻一段時間才能再用。每個主動技能只能學一次。
-//   被動強化（IsActive = false）：學了馬上生效（加在玩家身上），可以重複學、效果疊加。
-//
-// 主動技能（proposal 上的三個範例），每個寫成一個子類別：
-//   EarthWallSkill      土牆術  ：在滑鼠方向召喚一道土牆（3 塊），擋住怪物的子彈
-//   ShadowCloneSkill    影子術  ：第一次按在原地留下分身；之後任何時候再按，瞬間回到分身的位置
-//   CorrosiveTrailSkill 腐蝕軌跡：一段時間內走過的地方留下腐蝕軌跡，怪物碰到會扣血
-// 被動強化（直接用 Skill 這個類別，效果寫在 Player::LearnSkill）：
-//   攻擊強化（基礎攻擊力 +1）、多重射擊（遠程 / 法術每次多 1 顆子彈）、生命強化（HP 上限 +2）、魔力強化（SP 上限 +10）
-//
-// 技能不認識 Player、GameController：
-//   Player 每次 Tick 呼叫 Update（冷卻、持續時間），右鍵時呼叫 Use；
-//   GameController 透過 Player 問技能「這顆子彈有沒有被擋住」（BlocksBullet）、
-//   「這隻怪物要扣多少血」（DamageTo），所以三種主動技能都用同樣的 virtual 方法處理。
-//
-// 時間單位都是 Tick（timer 15ms 一次，約 66 Tick = 1 秒）
+/**
+@file Skill.h
+@brief 技能
+
+@verbatim
+每次升級，從 3 個隨機技能裡選 1 個（Player::RollSkillChoices、Player::LearnSkill）。
+
+技能分兩種：
+  主動技能（IsActive = true）：學了之後放進 Player::ActiveSkills，按滑鼠右鍵施放、滾輪切換。
+                               施放要花 SP，施放後要冷卻一段時間才能再用。每個主動技能只能學一次。
+  被動強化（IsActive = false）：學了馬上生效（加在玩家身上），可以重複學、效果疊加。
+
+主動技能（proposal 上的三個範例），每個寫成一個子類別：
+  EarthWallSkill      土牆術  ：在滑鼠方向召喚一道土牆（3 塊），擋住怪物的子彈
+  ShadowCloneSkill    影子術  ：第一次按在原地留下分身；之後任何時候再按，瞬間回到分身的位置
+  CorrosiveTrailSkill 腐蝕軌跡：一段時間內走過的地方留下腐蝕軌跡，怪物碰到會扣血
+被動強化（直接用 Skill 這個類別，效果寫在 Player::LearnSkill）：
+  攻擊強化（基礎攻擊力 +1）、多重射擊（遠程 / 法術每次多 1 顆子彈）、生命強化（HP 上限 +2）、魔力強化（SP 上限 +10）
+
+技能不認識 Player、GameController：
+  Player 每次 Tick 呼叫 Update（冷卻、持續時間），右鍵時呼叫 Use；
+  GameController 透過 Player 問技能「這顆子彈有沒有被擋住」（BlocksBullet）、
+  「這隻怪物要扣多少血」（DamageTo），所以三種主動技能都用同樣的 virtual 方法處理。
+
+時間單位都是 Tick（timer 15ms 一次，約 66 Tick = 1 秒）
+@endverbatim
+*/
 // =============================================================================
 
 namespace EndlessDungeonProject {
@@ -31,17 +36,20 @@ namespace EndlessDungeonProject {
 	using namespace System::Drawing;
 	using namespace System::Collections::Generic;
 
+	/// @brief 技能
+	///
+	/// 詳細說明見檔案 Skill.h
 	public ref class Skill
 	{
 	// ==================== public 變數 ====================
 	public:
-		String^ Name;          // 技能名稱（程式用的英文，例如 "earth_wall"）
-		String^ DisplayName;   // 中文名稱（升級選單、狀態列顯示）
-		String^ Description;   // 說明（升級選單顯示）
-		bool IsActive;         // true = 主動技能（右鍵施放）、false = 被動強化（學了馬上生效）
-		int SpCost;            // 施放要花多少 SP（被動是 0）
-		int CooldownTicks;     // 施放後要冷卻幾次 Tick
-		int RemainingCooldown; // 還要冷卻幾次 Tick（0 = 可以施放）
+		String^ Name;          ///< 技能名稱（程式用的英文，例如 "earth_wall"）
+		String^ DisplayName;   ///< 中文名稱（升級選單、狀態列顯示）
+		String^ Description;   ///< 說明（升級選單顯示）
+		bool IsActive;         ///< true = 主動技能（右鍵施放）、false = 被動強化（學了馬上生效）
+		int SpCost;            ///< 施放要花多少 SP（被動是 0）
+		int CooldownTicks;     ///< 施放後要冷卻幾次 Tick
+		int RemainingCooldown; ///< 還要冷卻幾次 Tick（0 = 可以施放）
 
 	// ==================== 建構子 ====================
 	public: Skill(String^ name, String^ displayName, String^ description, bool isActive, int spCost, int cooldownTicks)
@@ -56,36 +64,38 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== public 方法 ====================
-	// 所有技能的名稱（升級時從這裡抽）
+	/// @brief 所有技能的名稱（升級時從這裡抽）
 	public: static array<String^>^ AllNames()
 	{
 		return gcnew array<String^> { "earth_wall", "shadow_clone", "corrosive_trail", "attack_up", "multi_shot", "max_hp_up", "max_sp_up" };
 	}
 
-	// 依照名稱產生技能（宣告在下面，因為要用到後面的子類別）
+	/// @brief 依照名稱產生技能（宣告在下面，因為要用到後面的子類別）
 	public: static Skill^ Create(String^ name);
 
-	// 冷卻好了沒
+	/// @brief 冷卻好了沒
 	public: bool IsReady()
 	{
 		return RemainingCooldown <= 0;
 	}
 
-	// 這次施放要花多少 SP（影子術：已經有分身時，瞬移回去不用 SP）
+	/// @brief 這次施放要花多少 SP（影子術：已經有分身時，瞬移回去不用 SP）
 	public: virtual int SpCostNow()
 	{
 		return SpCost;
 	}
 
-	// 施放：playerPosition = 玩家位置（影子術會直接改它來瞬移）、mouseWorld = 滑鼠的世界座標
-	// 成功回傳 true（扣 SP、開始冷卻由 Player 做）
+	/// @brief 施放：playerPosition = 玩家位置（影子術會直接改它來瞬移）、mouseWorld = 滑鼠的世界座標
+	///
+	/// 成功回傳 true（扣 SP、開始冷卻由 Player 做）
 	public: virtual bool Use(Vector2d^ playerPosition, Vector2d^ mouseWorld)
 	{
 		return false;
 	}
 
-	// 每次 Tick 呼叫：冷卻倒數（子類別改寫時要記得呼叫 Skill::Update）
-	// playerFeet = 玩家腳底的世界座標（腐蝕軌跡留在這裡）
+	/// @brief 每次 Tick 呼叫：冷卻倒數（子類別改寫時要記得呼叫 Skill::Update）
+	///
+	/// playerFeet = 玩家腳底的世界座標（腐蝕軌跡留在這裡）
 	public: virtual void Update(Vector2d^ playerFeet)
 	{
 		if (RemainingCooldown > 0)
@@ -94,24 +104,24 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 怪物的子彈飛到 point 時，有沒有被這個技能擋住（土牆術）
+	/// @brief 怪物的子彈飛到 point 時，有沒有被這個技能擋住（土牆術）
 	public: virtual bool BlocksBullet(Vector2d^ point)
 	{
 		return false;
 	}
 
-	// 碰撞箱 hitBox 的怪物這次 Tick 要被這個技能扣多少血（腐蝕軌跡）
+	/// @brief 碰撞箱 hitBox 的怪物這次 Tick 要被這個技能扣多少血（腐蝕軌跡）
 	public: virtual int DamageTo(RectangleF hitBox)
 	{
 		return 0;
 	}
 
-	// 畫出技能在地圖上的東西（土牆、分身、軌跡）
+	/// @brief 畫出技能在地圖上的東西（土牆、分身、軌跡）
 	public: virtual void Draw(Graphics^ graphics, Vector2d^ offset)
 	{
 	}
 
-	// 狀態列額外顯示的文字（例如影子術放好分身時提示「再按右鍵瞬移回去」）
+	/// @brief 狀態列額外顯示的文字（例如影子術放好分身時提示「再按右鍵瞬移回去」）
 	public: virtual String^ StatusText()
 	{
 		return L"";
@@ -119,19 +129,20 @@ namespace EndlessDungeonProject {
 	};
 
 	// =========================================================================
-	// 土牆術：在玩家往滑鼠方向 96 像素的地方，召喚一道和方向垂直的土牆（3 塊 48×48）
-	// 土牆持續 300 Tick（約 4.5 秒），怪物的子彈碰到就消失；玩家和怪物可以穿過去
+	/// @brief 土牆術：在玩家往滑鼠方向 96 像素的地方，召喚一道和方向垂直的土牆（3 塊 48×48）
+	///
+	/// 土牆持續 300 Tick（約 4.5 秒），怪物的子彈碰到就消失；玩家和怪物可以穿過去
 	// =========================================================================
 	public ref class EarthWallSkill : public Skill
 	{
 	// ==================== public 變數 ====================
 	public:
-		static const int WallTicks = 300;   // 土牆持續幾次 Tick
+		static const int WallTicks = 300;   ///< 土牆持續幾次 Tick
 
 	// ==================== private 變數 ====================
 	private:
-		array<RectangleF>^ _blocks;   // 土牆的 3 塊（世界座標）
-		int _remainingTicks;          // 土牆還剩幾次 Tick（0 = 沒有土牆）
+		array<RectangleF>^ _blocks;   ///< 土牆的 3 塊（世界座標）
+		int _remainingTicks;          ///< 土牆還剩幾次 Tick（0 = 沒有土牆）
 
 	// ==================== 建構子 ====================
 	public: EarthWallSkill()
@@ -205,19 +216,20 @@ namespace EndlessDungeonProject {
 	};
 
 	// =========================================================================
-	// 影子術：第一次施放 → 在玩家現在的位置留下一個半透明分身（花 SP）
-	//         之後任何時候再施放 → 瞬間回到分身的位置，分身消失（不花 SP）
+	/// @brief 影子術：第一次施放 → 在玩家現在的位置留下一個半透明分身（花 SP）
+	///
+	/// 之後任何時候再施放 → 瞬間回到分身的位置，分身消失（不花 SP）
 	// =========================================================================
 	public ref class ShadowCloneSkill : public Skill
 	{
 	// ==================== public 變數 ====================
 	public:
-		bool HasClone;   // 現在有沒有分身
+		bool HasClone;   ///< 現在有沒有分身
 
 	// ==================== private 變數 ====================
 	private:
-		Vector2d^ _clonePosition;   // 分身的位置（和玩家的 Position 一樣是圖片中心）
-		Bitmap^ _image;             // 分身的圖（玩家站著的圖）
+		Vector2d^ _clonePosition;   ///< 分身的位置（和玩家的 Position 一樣是圖片中心）
+		Bitmap^ _image;             ///< 分身的圖（玩家站著的圖）
 
 	// ==================== 建構子 ====================
 	public: ShadowCloneSkill()
@@ -254,7 +266,7 @@ namespace EndlessDungeonProject {
 		return true;
 	}
 
-	// 分身：玩家的圖畫成半透明（放大 3 倍，和玩家一樣）
+	/// @brief 分身：玩家的圖畫成半透明（放大 3 倍，和玩家一樣）
 	public: virtual void Draw(Graphics^ graphics, Vector2d^ offset) override
 	{
 		if (!HasClone)
@@ -286,25 +298,26 @@ namespace EndlessDungeonProject {
 	};
 
 	// =========================================================================
-	// 腐蝕軌跡：施放後 330 Tick（約 5 秒）內，每 6 Tick 在腳底留下一攤腐蝕液（半徑 20）
-	// 每攤留 200 Tick（約 3 秒）；每 33 Tick（約 0.5 秒）碰到腐蝕液的怪物扣 3 血
+	/// @brief 腐蝕軌跡：施放後 330 Tick（約 5 秒）內，每 6 Tick 在腳底留下一攤腐蝕液（半徑 20）
+	///
+	/// 每攤留 200 Tick（約 3 秒）；每 33 Tick（約 0.5 秒）碰到腐蝕液的怪物扣 3 血
 	// =========================================================================
 	public ref class CorrosiveTrailSkill : public Skill
 	{
 	// ==================== public 變數 ====================
 	public:
-		static const int ActiveTicks = 330;      // 施放後持續留下軌跡幾次 Tick
-		static const int PuddleTicks = 200;      // 每攤腐蝕液留幾次 Tick
-		static const int PuddleRadius = 20;      // 腐蝕液的半徑（像素）
-		static const int DamageInterval = 33;    // 每隔幾次 Tick 扣一次血
-		static const int Damage = 3;             // 每次扣多少血
+		static const int ActiveTicks = 330;      ///< 施放後持續留下軌跡幾次 Tick
+		static const int PuddleTicks = 200;      ///< 每攤腐蝕液留幾次 Tick
+		static const int PuddleRadius = 20;      ///< 腐蝕液的半徑（像素）
+		static const int DamageInterval = 33;    ///< 每隔幾次 Tick 扣一次血
+		static const int Damage = 3;             ///< 每次扣多少血
 
 	// ==================== private 變數 ====================
 	private:
-		int _activeTicksLeft;               // 還要留下軌跡幾次 Tick（0 = 沒有在施放）
-		List<Vector2d^>^ _puddles;          // 每攤腐蝕液的位置（世界座標）
-		List<int>^ _puddleTicksLeft;        // 每攤腐蝕液還剩幾次 Tick（和 _puddles 一一對應）
-		int _damageTick;                    // 扣血計時：0 ~ DamageInterval-1，等於 0 的那次 Tick 才扣血
+		int _activeTicksLeft;               ///< 還要留下軌跡幾次 Tick（0 = 沒有在施放）
+		List<Vector2d^>^ _puddles;          ///< 每攤腐蝕液的位置（世界座標）
+		List<int>^ _puddleTicksLeft;        ///< 每攤腐蝕液還剩幾次 Tick（和 _puddles 一一對應）
+		int _damageTick;                    ///< 扣血計時：0 ~ DamageInterval-1，等於 0 的那次 Tick 才扣血
 
 	// ==================== 建構子 ====================
 	public: CorrosiveTrailSkill()
@@ -352,7 +365,7 @@ namespace EndlessDungeonProject {
 		_damageTick = (_damageTick + 1) % DamageInterval;
 	}
 
-	// 怪物的碰撞箱往外擴一個半徑，腐蝕液的中心在裡面 → 碰到了
+	/// @brief 怪物的碰撞箱往外擴一個半徑，腐蝕液的中心在裡面 → 碰到了
 	public: virtual int DamageTo(RectangleF hitBox) override
 	{
 		if (_damageTick != 0)
@@ -371,7 +384,7 @@ namespace EndlessDungeonProject {
 		return 0;
 	}
 
-	// 半透明綠色的圓
+	/// @brief 半透明綠色的圓
 	public: virtual void Draw(Graphics^ graphics, Vector2d^ offset) override
 	{
 		SolidBrush^ puddleBrush = gcnew SolidBrush(Color::FromArgb(110, 90, 220, 60));
@@ -386,7 +399,7 @@ namespace EndlessDungeonProject {
 	};
 
 	// =========================================================================
-	// Skill::Create：依照名稱產生技能（要寫在所有子類別後面，才認識它們）
+	/// @brief Skill::Create：依照名稱產生技能（要寫在所有子類別後面，才認識它們）
 	// =========================================================================
 	inline Skill^ Skill::Create(String^ name)
 	{

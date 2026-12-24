@@ -1,14 +1,19 @@
 ﻿#pragma once
 #include "PlayerData.h"   // 存檔：讀取、修改、寫回 player.dat
 // =============================================================================
-// UpgradeForm.h ── 升級介面（從開始畫面的「升級」按鈕打開）
-// -----------------------------------------------------------------------------
-// 用升級點數永久提升基礎屬性，結果存在 player.dat，下次進入遊戲時生效。
-//   血量上限 +1／級、魔力上限 +5／級、基礎攻擊力 +1／級、
-//   爆擊率 +1%／級、移動速度 +1／級、經驗值加成倍率 +10%／級
-// 每項最多 10 級；從 Lv.n 升到 Lv.n+1 要花 n+1 點（1、2、3……）。
-// 等級不另外存，直接用「目前數值和預設值差多少」算回來。
-// 「重置」：所有屬性回到預設值，花掉的點數全部退回。
+/**
+@file UpgradeForm.h
+@brief 升級介面（從開始畫面的「升級」按鈕打開）
+
+@verbatim
+用升級點數永久提升基礎屬性，結果存在 player.dat，下次進入遊戲時生效。
+  血量上限 +1／級、魔力上限 +5／級、基礎攻擊力 +1／級、
+  爆擊率 +1%／級、移動速度 +1／級、經驗值加成倍率 +10%／級
+每項最多 10 級；從 Lv.n 升到 Lv.n+1 要花 n+1 點（1、2、3……）。
+等級不另外存，直接用「目前數值和預設值差多少」算回來。
+「重置」：所有屬性回到預設值，花掉的點數全部退回。
+@endverbatim
+*/
 // =============================================================================
 
 namespace EndlessDungeonProject {
@@ -20,28 +25,28 @@ namespace EndlessDungeonProject {
 	using namespace System::Data;
 	using namespace System::Drawing;
 
-	/// <summary>
-	/// UpgradeForm：升級介面
-	/// </summary>
+	/// @brief 升級介面（從開始畫面的「升級」按鈕打開）
+	///
+	/// 詳細說明見檔案 UpgradeForm.h
 	public ref class UpgradeForm : public System::Windows::Forms::Form
 	{
 	// ==================== 設計工具產生的變數 ====================
-	private: System::Windows::Forms::Label^ labelTitle;     // 標題「升級」
-	private: System::Windows::Forms::Label^ labelPoints;    // 剩餘點數
-	private: System::Windows::Forms::Label^ labelHp;       // 血量上限：名稱和等級
-	private: System::Windows::Forms::Button^ buttonHp;     // 血量上限：升級按鈕
-	private: System::Windows::Forms::Label^ labelSp;       // 魔力上限：名稱和等級
-	private: System::Windows::Forms::Button^ buttonSp;     // 魔力上限：升級按鈕
-	private: System::Windows::Forms::Label^ labelAttack;       // 基礎攻擊力：名稱和等級
-	private: System::Windows::Forms::Button^ buttonAttack;     // 基礎攻擊力：升級按鈕
-	private: System::Windows::Forms::Label^ labelCrit;       // 爆擊率：名稱和等級
-	private: System::Windows::Forms::Button^ buttonCrit;     // 爆擊率：升級按鈕
-	private: System::Windows::Forms::Label^ labelSpeed;       // 移動速度：名稱和等級
-	private: System::Windows::Forms::Button^ buttonSpeed;     // 移動速度：升級按鈕
-	private: System::Windows::Forms::Label^ labelExp;       // 經驗值加成：名稱和等級
-	private: System::Windows::Forms::Button^ buttonExp;     // 經驗值加成：升級按鈕
-	private: System::Windows::Forms::Button^ buttonBack;     // 返回開始畫面
-	private: System::Windows::Forms::Button^ buttonReset;    // 重置：退回所有點數
+	private: System::Windows::Forms::Label^ labelTitle;     ///< 標題「升級」
+	private: System::Windows::Forms::Label^ labelPoints;    ///< 剩餘點數
+	private: System::Windows::Forms::Label^ labelHp;       ///< 血量上限：名稱和等級
+	private: System::Windows::Forms::Button^ buttonHp;     ///< 血量上限：升級按鈕
+	private: System::Windows::Forms::Label^ labelSp;       ///< 魔力上限：名稱和等級
+	private: System::Windows::Forms::Button^ buttonSp;     ///< 魔力上限：升級按鈕
+	private: System::Windows::Forms::Label^ labelAttack;       ///< 基礎攻擊力：名稱和等級
+	private: System::Windows::Forms::Button^ buttonAttack;     ///< 基礎攻擊力：升級按鈕
+	private: System::Windows::Forms::Label^ labelCrit;       ///< 爆擊率：名稱和等級
+	private: System::Windows::Forms::Button^ buttonCrit;     ///< 爆擊率：升級按鈕
+	private: System::Windows::Forms::Label^ labelSpeed;       ///< 移動速度：名稱和等級
+	private: System::Windows::Forms::Button^ buttonSpeed;     ///< 移動速度：升級按鈕
+	private: System::Windows::Forms::Label^ labelExp;       ///< 經驗值加成：名稱和等級
+	private: System::Windows::Forms::Button^ buttonExp;     ///< 經驗值加成：升級按鈕
+	private: System::Windows::Forms::Button^ buttonBack;     ///< 返回開始畫面
+	private: System::Windows::Forms::Button^ buttonReset;    ///< 重置：退回所有點數
 	private: System::ComponentModel::IContainer^ components;
 
 	// ==================== 設計工具產生的 InitializeComponent ====================
@@ -283,11 +288,11 @@ namespace EndlessDungeonProject {
 
 	// ==================== public 變數 ====================
 	public:
-		static const int MaxLevel = 10;   // 每項屬性最多升到幾級
+		static const int MaxLevel = 10;   ///< 每項屬性最多升到幾級
 
 	// ==================== private 變數 ====================
 	private:
-		PlayerData^ _saveData;   // 存檔資料
+		PlayerData^ _saveData;   ///< 存檔資料
 
 	// ==================== 建構子 / 解構子 ====================
 	public:
@@ -314,7 +319,7 @@ namespace EndlessDungeonProject {
 		}
 
 	// ==================== 設計工具產生的方法（事件處理） ====================
-	// 升級血量上限 +1
+	/// @brief 升級血量上限 +1
 	private: System::Void buttonHp_Click(System::Object^ sender, System::EventArgs^ e) {
 		if (TrySpendPoints(HpLevel()))
 		{
@@ -323,7 +328,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 升級魔力上限 +5
+	/// @brief 升級魔力上限 +5
 	private: System::Void buttonSp_Click(System::Object^ sender, System::EventArgs^ e) {
 		if (TrySpendPoints(SpLevel()))
 		{
@@ -332,7 +337,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 升級基礎攻擊力 +1
+	/// @brief 升級基礎攻擊力 +1
 	private: System::Void buttonAttack_Click(System::Object^ sender, System::EventArgs^ e) {
 		if (TrySpendPoints(AttackLevel()))
 		{
@@ -341,7 +346,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 升級爆擊率 +1%
+	/// @brief 升級爆擊率 +1％
 	private: System::Void buttonCrit_Click(System::Object^ sender, System::EventArgs^ e) {
 		if (TrySpendPoints(CritLevel()))
 		{
@@ -350,7 +355,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 升級移動速度 +1
+	/// @brief 升級移動速度 +1
 	private: System::Void buttonSpeed_Click(System::Object^ sender, System::EventArgs^ e) {
 		if (TrySpendPoints(SpeedLevel()))
 		{
@@ -359,7 +364,7 @@ namespace EndlessDungeonProject {
 		}
 	}
 
-	// 升級經驗值加成倍率 +10%
+	/// @brief 升級經驗值加成倍率 +10％
 	private: System::Void buttonExp_Click(System::Object^ sender, System::EventArgs^ e) {
 		if (TrySpendPoints(ExpLevel()))
 		{
@@ -367,12 +372,12 @@ namespace EndlessDungeonProject {
 			SaveAndRefresh();
 		}
 	}
-	// 返回：關閉升級介面（開始畫面會重新顯示）
+	/// @brief 返回：關閉升級介面（開始畫面會重新顯示）
 	private: System::Void buttonBack_Click(System::Object^ sender, System::EventArgs^ e) {
 		this->Close();
 	}
 
-	// 重置：把每項屬性升級花掉的點數加回剩餘點數，屬性全部回到預設值
+	/// @brief 重置：把每項屬性升級花掉的點數加回剩餘點數，屬性全部回到預設值
 	private: System::Void buttonReset_Click(System::Object^ sender, System::EventArgs^ e) {
 		_saveData->Points += TotalSpentPoints();
 
@@ -387,7 +392,7 @@ namespace EndlessDungeonProject {
 	}
 
 	// ==================== private 方法 ====================
-	// 每項屬性目前是第幾級 = (目前數值 - 預設值) / 每級加多少
+	/// @brief 每項屬性目前是第幾級 = (目前數值 - 預設值) / 每級加多少
 	private: int HpLevel()
 	{
 		return _saveData->MaxHp - PlayerData::DefaultMaxHp;
@@ -418,14 +423,15 @@ namespace EndlessDungeonProject {
 		return (_saveData->ExpRate - PlayerData::DefaultExpRate) / 10;
 	}
 
-	// 從 Lv.level 升一級要花的點數：Lv.0 → 1 點、Lv.1 → 2 點……
+	/// @brief 從 Lv.level 升一級要花的點數：Lv.0 → 1 點、Lv.1 → 2 點……
 	private: int UpgradeCost(int level)
 	{
 		return level + 1;
 	}
 
-	// 從 Lv.0 升到 Lv.level 總共花了幾點：Lv.0 → Lv.1 的費用 + Lv.1 → Lv.2 的費用 + ……
-	// 例如 Lv.3 = 1 + 2 + 3 = 6 點
+	/// @brief 從 Lv.0 升到 Lv.level 總共花了幾點：Lv.0 → Lv.1 的費用 + Lv.1 → Lv.2 的費用 + ……
+	///
+	/// 例如 Lv.3 = 1 + 2 + 3 = 6 點
 	private: int SpentPoints(int level)
 	{
 		int total = 0;
@@ -436,7 +442,7 @@ namespace EndlessDungeonProject {
 		return total;
 	}
 
-	// 六項屬性總共花了幾點（重置時要退回的點數）
+	/// @brief 六項屬性總共花了幾點（重置時要退回的點數）
 	private: int TotalSpentPoints()
 	{
 		return SpentPoints(HpLevel())
@@ -447,7 +453,7 @@ namespace EndlessDungeonProject {
 			+ SpentPoints(ExpLevel());
 	}
 
-	// 試著付點數升一級：已滿級或點數不夠就回傳 false（不扣點數）
+	/// @brief 試著付點數升一級：已滿級或點數不夠就回傳 false（不扣點數）
 	private: bool TrySpendPoints(int level)
 	{
 		if (level >= MaxLevel)
@@ -462,14 +468,14 @@ namespace EndlessDungeonProject {
 		return true;
 	}
 
-	// 升級成功後：存檔，並更新畫面
+	/// @brief 升級成功後：存檔，並更新畫面
 	private: void SaveAndRefresh()
 	{
 		_saveData->Save();
 		RefreshAll();
 	}
 
-	// 依照目前的存檔資料，更新所有文字和按鈕
+	/// @brief 依照目前的存檔資料，更新所有文字和按鈕
 	private: void RefreshAll()
 	{
 		labelPoints->Text = L"剩餘點數：" + _saveData->Points;
@@ -486,7 +492,7 @@ namespace EndlessDungeonProject {
 		buttonReset->Enabled = (spentPoints > 0);
 	}
 
-	// 更新一列：「名稱  Lv.3 / 10（目前 8）」＋「升級（4 點）」按鈕
+	/// @brief 更新一列：「名稱  Lv.3 / 10（目前 8）」＋「升級（4 點）」按鈕
 	private: void UpdateRow(Label^ label, Button^ button, String^ name, int level, String^ value)
 	{
 		label->Text = name + L"  Lv." + level + L" / " + MaxLevel + L"（目前 " + value + L"）";
